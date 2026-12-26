@@ -14,10 +14,10 @@ msgstr "iCloud ist nicht erreichbar. Prüfe die Internetverbindung und versuche 
 msgid "Enter the email address of your Apple Account and an app-specific password like abcd-efgh-ijkl-mnop. The password of your Apple Account does not work here."
 msgstr "Gib die E-Mail-Adresse deines Apple Accounts und ein app-spezifisches Passwort wie abcd-efgh-ijkl-mnop ein. Das Passwort deines Apple Accounts funktioniert hier nicht."
 
-msgid "Use your iCloud calendars, contacts and mail"
-msgstr "Deine iCloud-Kalender, -Kontakte und -Mails verwenden"
+msgid "Use your iCloud calendars, contacts, mail, files and photos"
+msgstr "iCloud-Kalender, -Kontakte, -Mails, -Dateien und -Fotos verwenden"
 
-msgid "icloud, apple, account, calendar, contacts, mail"
+msgid "icloud, apple, account, calendar, contacts, mail, drive, files, photos"
 msgstr "icloud, apple, account, konto, kalender, kontakte, mail"
 
 msgid "iCloud"
@@ -80,8 +80,8 @@ msgstr "Kontakte"
 msgid "Sign out of iCloud?"
 msgstr "Von iCloud abmelden?"
 
-msgid "Calendars, contacts and mail disappear from this computer. They stay in iCloud."
-msgstr "Kalender, Kontakte und Mails verschwinden von diesem Computer. In iCloud bleiben sie erhalten."
+msgid "Calendars, contacts, mail and files disappear from this computer. They stay in iCloud."
+msgstr "Kalender, Kontakte, Mails und Dateien verschwinden von diesem Computer. In iCloud bleiben sie erhalten."
 
 msgid "Signing in failed."
 msgstr "Die Anmeldung ist fehlgeschlagen."
@@ -124,3 +124,81 @@ msgstr "Im Postausgang liegen noch nicht gesendete Mails. Sende oder lösche sie
 
 msgid "Signing out failed."
 msgstr "Die Abmeldung ist fehlgeschlagen."
+
+msgid "Apple did not accept the password. This needs the normal password of your Apple Account, not an app-specific one."
+msgstr "Apple hat das Passwort nicht angenommen. Hier brauchst du das normale Passwort deines Apple Accounts, kein app-spezifisches."
+
+msgid "Apple did not accept the code. Try again or get a new one."
+msgstr "Apple hat den Code nicht angenommen. Versuche es noch einmal oder fordere einen neuen an."
+
+msgid "The sign-in is no longer valid. Sign in again."
+msgstr "Die Anmeldung gilt nicht mehr. Melde dich neu an."
+
+msgid "The folder for it already exists and is not empty. Rename it, then try again."
+msgstr "Den Ordner dafür gibt es schon, und er ist nicht leer. Benenne ihn um und versuche es dann noch einmal."
+
+msgid "Changed files are still on their way to iCloud. Try again in a moment."
+msgstr "Geänderte Dateien sind noch auf dem Weg zu iCloud. Versuche es gleich noch einmal."
+
+msgid "Fill in the field first."
+msgstr "Fülle zuerst das Feld aus."
+
+msgid "iCloud Drive and Photos"
+msgstr "iCloud Drive und Fotos"
+
+msgid "iCloud Drive"
+msgstr "iCloud Drive"
+
+msgid "Photos"
+msgstr "Fotos"
+
+msgid "The folder iCloud Drive in your home folder"
+msgstr "Der Ordner „iCloud Drive“ in deinem persönlichen Ordner"
+
+msgid "The folder iCloud Photos in your pictures, to view and copy"
+msgstr "Der Ordner „iCloud Photos“ in deinen Bildern, zum Ansehen und Kopieren"
+
+msgid "Sign In…"
+msgstr "Anmelden …"
+
+msgid "Set Up…"
+msgstr "Einrichten …"
+
+msgid "Apple has ended the session"
+msgstr "Apple hat die Sitzung beendet"
+
+msgid "Your files and photos as folders"
+msgstr "Deine Dateien und Fotos als Ordner"
+
+msgid "This needs the normal password of your Apple Account and a code from your iPhone or Mac. The password is not stored. Apple asks for a new sign-in about once a month."
+msgstr "Dafür brauchst du das normale Passwort deines Apple Accounts und einen Code von deinem iPhone oder Mac. Das Passwort wird nicht gespeichert. Etwa einmal im Monat verlangt Apple eine neue Anmeldung."
+
+msgid "Continue"
+msgstr "Weiter"
+
+msgid "Send the code to"
+msgstr "Code senden an"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "It appears on your iPhone, iPad or Mac."
+msgstr "Er erscheint auf deinem iPhone, iPad oder Mac."
+
+msgid "Send Text Message"
+msgstr "SMS senden"
+
+msgid "Password of your Apple Account"
+msgstr "Passwort deines Apple Accounts"
+
+msgid "Not an app-specific password"
+msgstr "Kein app-spezifisches Passwort"
+
+msgid "The folder could not be changed."
+msgstr "Der Ordner konnte nicht geändert werden."
+
+msgid "Sign in to iCloud Drive again"
+msgstr "Melde dich neu bei iCloud Drive an"
+
+msgid "Apple has ended the session. Open System Settings > iCloud."
+msgstr "Apple hat die Sitzung beendet. Öffne Systemeinstellungen > iCloud."

@@ -23,7 +23,7 @@ import gi
 gi.require_version("EDataServer", "1.2")
 from gi.repository import EDataServer  # noqa: E402
 
-from . import clockenstein, mail  # noqa: E402
+from . import clockenstein, files, mail  # noqa: E402
 from .errors import AccountError  # noqa: E402
 
 UID = "kintsugi-icloud"
@@ -137,6 +137,7 @@ def status():
         "calendar-names": names(EDataServer.SOURCE_EXTENSION_CALENDAR),
         "address-book-names": names(EDataServer.SOURCE_EXTENSION_ADDRESS_BOOK),
         **mail.status(),
+        **files.status(),
     }
 
 
@@ -176,6 +177,10 @@ def sign_in(apple_id, password):
 
 
 def set_service(service, enabled):
+    if service in files.SERVICES:
+        _account(_registry())
+        (files.turn_on if enabled else files.turn_off)(service)
+        return
     if service not in SERVICES:
         raise AccountError("InvalidInput", f"Unknown service: {service}")
     source = _account(_registry())
@@ -208,10 +213,16 @@ def set_mail_app(app):
     mail.connect(app, _addresses(apple_id, password), apple_id, password)
 
 
+def start_files_login(password):
+    """Sign in for iCloud Drive and Photos. This is the password of the Apple Account itself."""
+    return files.start_login(_collection(_account(_registry())).get_identity(), password)
+
+
 def sign_out():
     """Remove the account and its password. Nothing is deleted in iCloud."""
     source = _account(_registry())
-    mail.disconnect()   # first: it fails while the mail app is open, and then nothing has changed
+    files.disconnect()   # these two can refuse, so they come first
+    mail.disconnect()
     if clockenstein.is_installed():
         _clockenstein(clockenstein.disconnect, _collection(source).get_identity())
     source.delete_password_sync(None)

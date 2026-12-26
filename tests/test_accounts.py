@@ -20,7 +20,7 @@ os.environ["KINTSUGI_ICLOUD_CALDAV_URL"] = os.environ["KINTSUGI_ICLOUD_CARDDAV_U
 import gi  # noqa: E402
 gi.require_version("Secret", "1")
 from gi.repository import Gio, GLib, Secret  # noqa: E402
-from kintsugi_accounts import clockenstein, icloud, mail, mailcraft, service, thunderbird  # noqa: E402
+from kintsugi_accounts import clockenstein, files, icloud, mail, mailcraft, service, thunderbird  # noqa: E402
 from kintsugi_accounts.errors import AccountError  # noqa: E402
 
 
@@ -263,7 +263,9 @@ class Service(unittest.TestCase):
         self.assertEqual(status, {
             "signed-in": True, "clockenstein-missing": False, "apple-id": fake_icloud.USER, "calendars": True, "contacts": True,
             "calendar-names": ["Arbeit", "Privat"], "address-book-names": ["Kontakte"],
-            "mail": False, "mail-app": "", "mail-address": "", "mail-apps": mail.installed_apps()})
+            "mail": False, "mail-app": "", "mail-address": "", "mail-apps": mail.installed_apps(),
+            "files-available": files.is_available(), "files": False, "files-expired": False, "drive": False,
+            "photos": False})
 
         self.check_contacts()
         self.check_mail()
@@ -274,7 +276,8 @@ class Service(unittest.TestCase):
         self.assertEqual((self.status()["calendars"], self.status()["contacts"]), (True, False))
         self.call("SetICloudService", "(sb)", "contacts", True)
         self.assertTrue(self.status()["contacts"])
-        self.assertFails("InvalidInput", "SetICloudService", "(sb)", "photos", True)
+        self.assertFails("InvalidInput", "SetICloudService", "(sb)", "pigeons", True)
+        self.assertFails("NotSignedIn", "SetICloudService", "(sb)", "drive", True)
 
         apps = mail.installed_apps()
         if apps:

@@ -1,7 +1,7 @@
 # kintsugi-accounts
 
 iCloud in KintsugiOS: eine Seite in den Systemeinstellungen von Cinnamon, die
-Kalender, Kontakte und das Postfach eines Apple Accounts einbindet. Prototyp.
+Kalender, Kontakte, Postfach, iCloud Drive und Fotos eines Apple Accounts einbindet. Prototyp.
 
 Apple und iCloud sind Marken der Apple Inc. KintsugiOS ist nicht mit Apple
 verbunden. Dieses Repo enthält weder Code noch Grafiken von Apple.
@@ -19,6 +19,8 @@ verbunden. Dieses Repo enthält weder Code noch Grafiken von Apple.
 | Mail | `kintsugi_accounts/mail.py` | Findet die iCloud-Adressen des Kontos, prüft das Postfach und richtet es im gewählten Mail-Programm ein. |
 | MailCraft | `kintsugi_accounts/mailcraft.py` | Nutzt MailCrafts eigene Befehle (`mailcraft-cli run`). Das Passwort liegt im Schlüsselbund. |
 | Thunderbird | `kintsugi_accounts/thunderbird.py`, `thunderbird_password.py` | Schreibt das Konto in `prefs.js` des Standardprofils (Sicherung: `prefs.js.before-kintsugi`) und das Passwort in Thunderbirds Passwortspeicher. |
+| Drive und Fotos | `kintsugi_accounts/files.py` | Anmeldung bei Apple und Ordner über [rclone](https://rclone.org/iclouddrive/) ab 1.76. Ohne rclone fehlt der Abschnitt auf der Seite. |
+| Ordner | `kintsugi_accounts/files_mount.py`, `data/kintsugi-icloud@.service` | Hängt je einen Ordner ein und überwacht die Sitzung. |
 
 Alles, was EDS nutzt, sieht die Daten danach von selbst, zum Beispiel GNOME
 Kontakte. Mint bringt keine Kontakte-App mit, deshalb empfiehlt das Paket sie. Beim
@@ -42,7 +44,22 @@ kennt, lässt sich die Anbindung später austauschen oder ergänzen.
 - Beide Wege sind keine zugesagten Schnittstellen und können mit einem Update brechen.
   `tests/run-mint27.sh` prüft sie mit den echten Programmen.
 
-## Passwort
+## iCloud Drive und Fotos
+
+- `~/iCloud Drive` ist beschreibbar. Gelöschtes landet im Papierkorb von iCloud.
+  `iCloud Photos` im Bilderordner lässt sich nur ansehen und kopieren.
+- Apple nimmt hier **kein app-spezifisches Passwort**. Nötig sind das normale Passwort und
+  ein Zwei-Faktor-Code. Beides wird nicht gespeichert. Es bleibt nur die Sitzung, in
+  rclone-Konfigurationen, die mit einem Schlüssel aus dem Schlüsselbund verschlüsselt sind.
+  Auch sie gibt weitreichenden Zugriff auf iCloud.
+- Laut rclone gilt die Anmeldung 30 Tage. Danach schließt `files_mount.py` den Ordner und
+  bittet um eine neue. In der Sitzung steht absichtlich auch kein Apple Account: rclone
+  könnte sonst bei jedem Zugriff eine Anmeldung mit leerem Passwort an Apple schicken, und
+  Apple sperrt Accounts dafür.
+- Noch nicht hochgeladene Änderungen verhindern das Ausschalten und Abmelden.
+- rclone nennt diese Anbindung experimentell. Apple kann sie jederzeit brechen.
+
+## Passwort für Kalender, Kontakte und Mail
 
 - Es geht nur ein **app-spezifisches Passwort** (`abcd-efgh-ijkl-mnop`) von
   [account.apple.com](https://account.apple.com). Der Apple Account braucht dafür
@@ -59,29 +76,32 @@ kennt, lässt sich die Anbindung später austauschen oder ergänzen.
 
 | Methode | |
 |---|---|
-| `GetICloud() → a{sv}` | `signed-in`, `apple-id`, `calendars`, `contacts`, `calendar-names`, `address-book-names`, `clockenstein-missing`, `mail`, `mail-app`, `mail-address`, `mail-apps` |
+| `GetICloud() → a{sv}` | `signed-in`, `apple-id`, `calendars`, `contacts`, `calendar-names`, `address-book-names`, `clockenstein-missing`, `mail`, `mail-app`, `mail-address`, `mail-apps`, `files-available`, `files`, `files-expired`, `drive`, `photos` |
 | `SignInICloud(s apple_id, s app_password)` | prüft das Passwort und legt das Konto an |
-| `SetICloudService(s service, b enabled)` | `calendars` oder `contacts` |
+| `SetICloudService(s service, b enabled)` | `calendars`, `contacts`, `drive` oder `photos` |
 | `SetICloudMailApp(s app)` | richtet das Postfach in `mailcraft` oder `thunderbird` ein, leer entfernt es |
+| `SignInICloudFiles(s apple_password) → (s next, a(ss) choices)` | Anmeldung für Drive und Fotos. `next` ist `code`, `phone` (Auswahl in `choices`) oder leer, wenn sie fertig ist |
+| `ContinueICloudFiles(s answer) → (s next, a(ss) choices)` | der Code, `sms` oder die gewählte Nummer |
+| `CancelICloudFiles()` | bricht die Anmeldung ab |
 | `SignOutICloud()` | entfernt Konto und Passwort von diesem Computer |
 
 Signal `ICloudChanged`. Fehler: `org.kintsugios.Accounts.Error.` mit
 `InvalidInput`, `WrongPassword`, `Unreachable`, `NotSignedIn`, `AlreadySignedIn`,
 `NoMailbox`, `MailAppMissing`, `MailAppNotStarted`, `MailAppRunning`, `MailAlreadyThere`,
-`UnsentMail`, `Failed`.
+`UnsentMail`, `WrongCode`, `LoginExpired`, `FilesUnavailable`, `FolderInUse`, `UnsentFiles`, `Failed`.
 
 ## Testen und bauen
 
 ```sh
 tests/run.sh          # eigener Session-Bus, Schlüsselbund und Home, eigener Testserver statt iCloud
 tests/run-mint27.sh   # dasselbe in einem Container mit Clockenstein und Thunderbird von Mint 27 und MailCraft
+tests/run-files.sh    # iCloud Drive mit dem echten rclone und einem nachgebauten Apple-Server
 tools/build-deb.sh    # build/kintsugi-accounts_<version>_all.deb (ohne debhelper per Docker)
 ```
 
 ## Offen
 
 - **Mail**: Das Senden über iCloud ist noch nicht mit einem echten Konto getestet.
-- **iCloud Drive** und **Fotos** fehlen.
 - Ein Konto pro Benutzer.
 - Noch nicht im ISO: Der iso-builder muss das Paket bauen und installieren.
 - Lizenz noch nicht festgelegt, deshalb fehlt `debian/copyright`.

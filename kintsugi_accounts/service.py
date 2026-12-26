@@ -10,7 +10,7 @@ import traceback
 
 from gi.repository import Gio, GLib
 
-from . import icloud
+from . import files, icloud
 from .errors import AccountError
 
 NAME = "org.kintsugios.Accounts"
@@ -33,6 +33,17 @@ XML = f"""
     <method name="SetICloudMailApp">
       <arg type="s" direction="in" name="app"/>
     </method>
+    <method name="SignInICloudFiles">
+      <arg type="s" direction="in" name="apple_password"/>
+      <arg type="s" direction="out" name="next"/>
+      <arg type="a(ss)" direction="out" name="choices"/>
+    </method>
+    <method name="ContinueICloudFiles">
+      <arg type="s" direction="in" name="answer"/>
+      <arg type="s" direction="out" name="next"/>
+      <arg type="a(ss)" direction="out" name="choices"/>
+    </method>
+    <method name="CancelICloudFiles"/>
     <method name="SignOutICloud"/>
     <signal name="ICloudChanged"/>
   </interface>
@@ -56,6 +67,9 @@ class Service:
             "SignInICloud": icloud.sign_in,
             "SetICloudService": icloud.set_service,
             "SetICloudMailApp": icloud.set_mail_app,
+            "SignInICloudFiles": lambda password: GLib.Variant("(sa(ss))", icloud.start_files_login(password)),
+            "ContinueICloudFiles": lambda answer: GLib.Variant("(sa(ss))", files.continue_login(answer)),
+            "CancelICloudFiles": files.abort_login,
             "SignOutICloud": icloud.sign_out,
         }
         self._restart_idle()
@@ -66,7 +80,7 @@ class Service:
         self.idle = GLib.timeout_add_seconds(IDLE_SECONDS, self._on_idle)
 
     def _on_idle(self):
-        if self.busy:
+        if self.busy or files.login_in_progress():
             return GLib.SOURCE_CONTINUE
         self.idle = 0
         self.loop.quit()
@@ -113,6 +127,7 @@ def main():
         lambda connection, _name: connection.register_object(PATH, interface, service.on_call, None, None),
         None, lambda *_: loop.quit())
     loop.run()
+    files.abort_login()
 
 
 if __name__ == "__main__":

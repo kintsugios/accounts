@@ -1,3 +1,10 @@
+kintsugi-accounts (0.4.0) resolute; urgency=medium
+
+  * Add iCloud Drive and iCloud Photos as folders, through rclone. Both are
+    off until the user signs in for them. The password is not stored.
+
+ -- Christian Manivong <13945902+chrismanivong@users.noreply.github.com>  Sat, 26 Dec 2026 03:16:35 +0100
+
 kintsugi-accounts (0.3.0) resolute; urgency=medium
 
   * Add the iCloud mailbox to MailCraft or Thunderbird with one switch. The

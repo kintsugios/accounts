@@ -1,0 +1,16 @@
+[Unit]
+Description=iCloud folder (%i)
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+NotifyAccess=all
+WorkingDirectory=/usr/share/kintsugi-accounts
+ExecStart=/usr/bin/python3 -m kintsugi_accounts.files_mount %i
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=120
+KillMode=mixed
+
+[Install]
+WantedBy=default.target

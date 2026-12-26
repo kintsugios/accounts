@@ -35,6 +35,17 @@ MAIL_ERRORS = {
     "Unreachable": ERRORS["Unreachable"],
 }
 
+FILES_ERRORS = {
+    "WrongPassword": _("Apple did not accept the password. This needs the normal password of your Apple Account, "
+                       "not an app-specific one."),
+    "WrongCode": _("Apple did not accept the code. Try again or get a new one."),
+    "LoginExpired": _("The sign-in is no longer valid. Sign in again."),
+    "FolderInUse": _("The folder for it already exists and is not empty. Rename it, then try again."),
+    "UnsentFiles": _("Changed files are still on their way to iCloud. Try again in a moment."),
+    "InvalidInput": _("Fill in the field first."),
+    "Unreachable": ERRORS["Unreachable"],
+}
+
 
 def label(text, dim=False):
     widget = Gtk.Label(label=text, xalign=0, wrap=True, max_width_chars=60)
@@ -58,15 +69,18 @@ def row(title, subtitle, control):
 
 class Module:
     name = "icloud"
-    comment = _("Use your iCloud calendars, contacts and mail")
+    comment = _("Use your iCloud calendars, contacts, mail, files and photos")
     category = "prefs"
 
     def __init__(self, content_box):
-        keywords = _("icloud, apple, account, calendar, contacts, mail")
+        keywords = _("icloud, apple, account, calendar, contacts, mail, drive, files, photos")
         self.sidePage = SidePage(_("iCloud"), "cs-kintsugi-icloud", keywords, content_box, module=self)
         self.bus = None
         self.polls = 0
         self.mail_error = None
+        self.files_error = None
+        self.files_step = None   # of the sign-in: "password", "code" or "phone"
+        self.phones = []
 
     def on_module_selected(self):
         if self.loaded:
@@ -86,7 +100,7 @@ class Module:
                 remote = Gio.DBusError.get_remote_error(e) or ""
                 value, error = None, remote.rpartition(".")[2] or "Failed"
             done(value, error)
-        self.bus.call(NAME, PATH, INTERFACE, method, args, None, Gio.DBusCallFlags.NONE, 60000, None, finish)
+        self.bus.call(NAME, PATH, INTERFACE, method, args, None, Gio.DBusCallFlags.NONE, 120000, None, finish)
 
     def refresh(self):
         self.call("GetICloud", None, self.on_status)
@@ -187,6 +201,8 @@ class Module:
             section.add_row(row(title, subtitle, switch))
 
         self.add_mail(page.add_section(_("Mail")), status)
+        if status["files-available"]:
+            self.add_files(page.add_section(_("iCloud Drive and Photos")), status)
         self.holder.show_all()
 
     def add_mail(self, section, status):
@@ -226,8 +242,106 @@ class Module:
         self.call("SetICloudMailApp", GLib.Variant("(s)", (app if state else "",)), done)
         return True
 
+    # --- iCloud Drive and Photos ---
+
+    def add_files(self, section, status):
+        if self.files_step:
+            self.add_files_sign_in(section)
+        elif status["files"] and not status["files-expired"]:
+            for service, title, subtitle in (
+                    ("drive", _("iCloud Drive"), _("The folder iCloud Drive in your home folder")),
+                    ("photos", _("Photos"), _("The folder iCloud Photos in your pictures, to view and copy"))):
+                switch = Gtk.Switch(active=status[service])
+                switch.connect("state-set", self.on_switch, service)
+                section.add_row(row(title, subtitle, switch))
+        else:
+            again = status["files-expired"]
+            button = Gtk.Button(label=_("Sign In…") if again else _("Set Up…"))
+            button.connect("clicked", lambda *_a: self.show_files_step("password"))
+            section.add_row(row(
+                _("Apple has ended the session") if again else _("Your files and photos as folders"),
+                _("This needs the normal password of your Apple Account and a code from your iPhone or Mac. "
+                  "The password is not stored. Apple asks for a new sign-in about once a month."), button))
+        if self.files_error:
+            section.add_row(row(self.files_error, None, None))
+            self.files_error = None
+
+    def show_files_step(self, step):
+        self.files_step = step
+        self.polls = 0
+        self.refresh()
+
+    def add_files_sign_in(self, section):
+        buttons = Gtk.Box(spacing=6)
+        confirm = Gtk.Button(label=_("Continue"))
+        confirm.get_style_context().add_class("suggested-action")
+        cancel = Gtk.Button(label=_("Cancel"))
+        if self.files_step == "phone":
+            field = Gtk.ComboBoxText()
+            for value, number in self.phones:
+                field.append(value, number)
+            field.set_active(0)
+            value = field.get_active_id
+            section.add_row(row(_("Send the code to"), None, field))
+        elif self.files_step == "code":
+            field = Gtk.Entry(width_chars=12, max_length=8, input_purpose=Gtk.InputPurpose.DIGITS)
+            value = field.get_text
+            section.add_row(row(_("Code"), _("It appears on your iPhone, iPad or Mac."), field))
+            sms = Gtk.Button(label=_("Send Text Message"))
+            sms.connect("clicked", lambda *_a: send("sms"))
+            buttons.add(sms)
+        else:
+            field = Gtk.Entry(width_chars=28, visibility=False, input_purpose=Gtk.InputPurpose.PASSWORD)
+            value = field.get_text
+            section.add_row(row(_("Password of your Apple Account"), _("Not an app-specific password"), field))
+
+        def send(answer):
+            method = "SignInICloudFiles" if self.files_step == "password" else "ContinueICloudFiles"
+            for widget in (field, buttons):
+                widget.set_sensitive(False)
+            spinner.start()
+            self.call(method, GLib.Variant("(s)", (answer,)), self.on_files_step)
+        confirm.connect("clicked", lambda *_a: send(value()))
+        cancel.connect("clicked", self.on_files_cancel)
+        if isinstance(field, Gtk.Entry):
+            field.connect("activate", lambda *_a: send(value()))
+            GLib.idle_add(field.grab_focus)
+        spinner = Gtk.Spinner()
+        buttons.add(cancel)
+        buttons.add(confirm)
+        last = SettingsWidget()
+        last.pack_end(buttons, False, False, 0)
+        last.pack_end(spinner, False, False, 6)
+        section.add_row(last)
+
+    def on_files_step(self, value, error):
+        if error:
+            self.files_error = FILES_ERRORS.get(error, _("Signing in failed."))
+            if error == "LoginExpired":
+                self.files_step = None
+            self.refresh()
+            return
+        step, self.phones = value.unpack()
+        self.files_step = step or None
+        if step:
+            self.refresh()
+        else:
+            self.call("SetICloudService", GLib.Variant("(sb)", ("drive", True)), self.on_files_switched)
+
+    def on_files_switched(self, _value, error):
+        if error:
+            self.files_error = FILES_ERRORS.get(error, _("The folder could not be changed."))
+        self.refresh()
+
+    def on_files_cancel(self, _widget):
+        self.files_step = None
+        self.call("CancelICloudFiles", None, lambda *_a: self.refresh())
+
     def on_switch(self, switch, state, service):
         def done(_value, error):
+            if service in ("drive", "photos"):
+                self.on_files_switched(None, error)
+                return
             switch.set_sensitive(True)
             if not error:
                 switch.set_state(state)
@@ -239,11 +353,14 @@ class Module:
 
     def on_sign_out(self, button):
         def done(_value, error):
-            self.mail_error = MAIL_ERRORS.get(error, _("Signing out failed.")) if error else None
+            if error == "UnsentFiles":
+                self.files_error = FILES_ERRORS[error]
+            elif error:
+                self.mail_error = MAIL_ERRORS.get(error, _("Signing out failed."))
             self.refresh()
         dialog = Gtk.MessageDialog(transient_for=button.get_toplevel(), modal=True,
                                    message_type=Gtk.MessageType.QUESTION, text=_("Sign out of iCloud?"),
-                                   secondary_text=_("Calendars, contacts and mail disappear from this computer. "
+                                   secondary_text=_("Calendars, contacts, mail and files disappear from this computer. "
                                                     "They stay in iCloud."))
         dialog.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL, _("Sign Out"), Gtk.ResponseType.OK)
         answer = dialog.run()

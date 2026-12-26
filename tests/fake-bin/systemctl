@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Stands in for "systemctl --user" in run-files.sh: a container has no user manager.
+shift
+action="$1"; [[ "$2" == --now ]] && { now=1; shift; }
+service="$2"; service="${service#*@}"; service="${service%.service}"
+state="$XDG_RUNTIME_DIR/unit-$service"
+folder="$HOME/iCloud Drive"
+start() {
+    [[ -e "$state.pid" ]] && kill -0 "$(<"$state.pid")" 2>/dev/null && return
+    setsid python3 -m kintsugi_accounts.files_mount "$service" >>"$state.log" 2>&1 </dev/null &
+    echo $! >"$state.pid"
+    for _ in {1..100}; do mountpoint -q "$folder" && return; sleep 0.1; done
+    return 1
+}
+stop() {
+    [[ -e "$state.pid" ]] || return 0
+    kill "$(<"$state.pid")" 2>/dev/null
+    for _ in {1..100}; do kill -0 "$(<"$state.pid")" 2>/dev/null || break; sleep 0.1; done
+    rm -f "$state.pid"
+}
+case "$action" in
+    is-enabled) [[ -e "$state.enabled" ]] && echo enabled || { echo disabled; exit 1; } ;;
+    enable) touch "$state.enabled"; [[ -z "${now:-}" ]] || start ;;
+    disable) rm -f "$state.enabled"; [[ -z "${now:-}" ]] || stop ;;
+    start) start ;;
+    stop) stop ;;
+esac

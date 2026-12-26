@@ -16,12 +16,13 @@ Depends: ${misc:Depends},
          python3,
          python3-gi
 Recommends: clockenstein-calendar | gnome-calendar, gnome-contacts, gnome-keyring
-Suggests: thunderbird, mailcraft
-Description: iCloud calendars, contacts and mail for Cinnamon
+Suggests: thunderbird, mailcraft, rclone (>= 1.76), fuse3
+Description: iCloud for the System Settings of Cinnamon
  Adds an iCloud page to the System Settings of Cinnamon. After signing in with
  an app-specific password, the calendars and contacts of the account are
  available in Clockenstein, the calendar of Linux Mint 27, and in all programs
  that use Evolution Data Server, such as GNOME Contacts.
  The iCloud mailbox can be added to Thunderbird or MailCraft with one switch.
+ iCloud Drive and iCloud Photos appear as folders where rclone is installed.
  .
  Not affiliated with Apple Inc.
