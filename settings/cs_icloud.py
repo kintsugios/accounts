@@ -16,6 +16,7 @@ _ = gettext.translation("kintsugi-accounts", "/usr/share/locale", fallback=True)
 NAME = "org.kintsugios.Accounts"
 PATH = "/org/kintsugios/Accounts"
 INTERFACE = "org.kintsugios.Accounts1"
+APPS = {"mailcraft": "MailCraft", "thunderbird": "Thunderbird"}
 APPLE_ACCOUNT_URL = "https://account.apple.com/account/manage"
 
 ERRORS = {
@@ -24,6 +25,14 @@ ERRORS = {
     "Unreachable": _("iCloud cannot be reached. Check the internet connection and try again."),
     "InvalidInput": _("Enter the email address of your Apple Account and an app-specific password "
                       "like abcd-efgh-ijkl-mnop. The password of your Apple Account does not work here."),
+}
+MAIL_ERRORS = {
+    "MailAppRunning": _("Quit the mail app first, then try again."),
+    "MailAppNotStarted": _("Open the mail app once and quit it, then try again."),
+    "MailAlreadyThere": _("The mail app already has an account with this address."),
+    "NoMailbox": _("This Apple Account has no iCloud mailbox. You can create one at icloud.com."),
+    "UnsentMail": _("There is unsent mail in the Outbox. Send or delete it first, then quit the mail app."),
+    "Unreachable": ERRORS["Unreachable"],
 }
 
 
@@ -49,7 +58,7 @@ def row(title, subtitle, control):
 
 class Module:
     name = "icloud"
-    comment = _("Use your iCloud calendars and contacts")
+    comment = _("Use your iCloud calendars, contacts and mail")
     category = "prefs"
 
     def __init__(self, content_box):
@@ -57,6 +66,7 @@ class Module:
         self.sidePage = SidePage(_("iCloud"), "cs-kintsugi-icloud", keywords, content_box, module=self)
         self.bus = None
         self.polls = 0
+        self.mail_error = None
 
     def on_module_selected(self):
         if self.loaded:
@@ -176,15 +186,45 @@ class Module:
                 subtitle = _("Not in the Calendar app yet. Turn this off and on again to add them.")
             section.add_row(row(title, subtitle, switch))
 
-        section = page.add_section(_("Mail"))
-        button = Gtk.Button(label=_("Open Mail App"))
-        app = Gio.AppInfo.get_default_for_uri_scheme("mailto")
-        button.set_sensitive(app is not None)
-        button.connect("clicked", lambda *_a: app.launch([], None))
-        section.add_row(row(_("Add the account in your mail app"),
-                            _("Use your iCloud email address and an app-specific password. "
-                              "Thunderbird finds the servers by itself."), button))
+        self.add_mail(page.add_section(_("Mail")), status)
         self.holder.show_all()
+
+    def add_mail(self, section, status):
+        apps = status["mail-apps"]
+        if not apps:
+            section.add_row(row(_("Install a mail app first"), _("This works with Thunderbird and MailCraft."), None))
+            return
+        combo = None
+        if status["mail"]:
+            subtitle = _("{address} in {app}").format(address=status["mail-address"], app=APPS[status["mail-app"]])
+        else:
+            subtitle = _("Adds your iCloud mailbox to {app}.").format(app=APPS[apps[0]])
+            if len(apps) > 1:
+                subtitle = _("Adds your iCloud mailbox to this app.")
+                combo = Gtk.ComboBoxText(valign=Gtk.Align.CENTER)
+                for app in apps:
+                    combo.append(app, APPS[app])
+                combo.set_active(0)
+        switch = Gtk.Switch(active=status["mail"])
+        switch.connect("state-set", self.on_mail_switch, combo, apps[0])
+        widget = row(_("Mail"), subtitle, switch)
+        if combo:
+            widget.pack_end(combo, False, False, 6)
+        section.add_row(widget)
+        if self.mail_error:
+            section.add_row(row(self.mail_error, None, None))
+            self.mail_error = None
+
+    def on_mail_switch(self, switch, state, combo, app):
+        def done(_value, error):
+            self.mail_error = MAIL_ERRORS.get(error, _("The mailbox could not be changed.")) if error else None
+            self.refresh()   # show what is really set
+        switch.set_sensitive(False)
+        if combo:
+            app = combo.get_active_id()
+            combo.set_sensitive(False)
+        self.call("SetICloudMailApp", GLib.Variant("(s)", (app if state else "",)), done)
+        return True
 
     def on_switch(self, switch, state, service):
         def done(_value, error):
@@ -198,13 +238,16 @@ class Module:
         return True
 
     def on_sign_out(self, button):
+        def done(_value, error):
+            self.mail_error = MAIL_ERRORS.get(error, _("Signing out failed.")) if error else None
+            self.refresh()
         dialog = Gtk.MessageDialog(transient_for=button.get_toplevel(), modal=True,
                                    message_type=Gtk.MessageType.QUESTION, text=_("Sign out of iCloud?"),
-                                   secondary_text=_("Calendars and contacts disappear from this computer. "
+                                   secondary_text=_("Calendars, contacts and mail disappear from this computer. "
                                                     "They stay in iCloud."))
         dialog.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL, _("Sign Out"), Gtk.ResponseType.OK)
         answer = dialog.run()
         dialog.destroy()
         if answer == Gtk.ResponseType.OK:
             button.set_sensitive(False)
-            self.call("SignOutICloud", None, lambda *_a: self.refresh())
+            self.call("SignOutICloud", None, done)

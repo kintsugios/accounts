@@ -1,20 +1,27 @@
+import json
 import os
+import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 sys.path[:0] = [os.path.dirname(__file__), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
 import fake_icloud  # noqa: E402
 
 SERVER, URL = fake_icloud.start()
+MAIL, os.environ["KINTSUGI_ICLOUD_IMAP"] = fake_icloud.start_mail()
+os.environ["KINTSUGI_ICLOUD_SMTP"] = "127.0.0.1:1587"
 os.environ["KINTSUGI_ICLOUD_CALDAV_URL"] = os.environ["KINTSUGI_ICLOUD_CARDDAV_URL"] = URL
 
 import gi  # noqa: E402
 gi.require_version("Secret", "1")
 from gi.repository import Gio, GLib, Secret  # noqa: E402
-from kintsugi_accounts import clockenstein, icloud, service  # noqa: E402
+from kintsugi_accounts import clockenstein, icloud, mail, mailcraft, service, thunderbird  # noqa: E402
+from kintsugi_accounts.errors import AccountError  # noqa: E402
 
 
 def stored_password():
@@ -30,6 +37,73 @@ class Password(unittest.TestCase):
     def test_account_password_is_refused(self):
         for password in ("", "Hunter2!Hunter2!", "abcd-efgh-ijkl", "ABCD-EFGH-IJKL-MNOP"):
             self.assertIsNone(icloud.normalize_password(password))
+
+
+class MailAddresses(unittest.TestCase):
+    def test_choice(self):
+        self.assertEqual(mail.choose(["Ada@gmail.com", "ada@mac.com", "ada@me.com", "b@icloud.com", "c@icloud.com",
+                                      "x@icloud.com.example.org"], "c@icloud.com"),
+                         ["c@icloud.com", "b@icloud.com", "ada@me.com", "ada@mac.com"])
+
+
+class MailCraftOutbox(unittest.TestCase):
+    def test_unsent_mail_keeps_the_account(self):
+        folders = {"accounts": [{"id": 10, "folders": [{"kind": "outbox", "messages": 1}]}]}
+        with mock.patch.object(mailcraft, "_find", return_value={"id": 10}), \
+                mock.patch.object(mailcraft, "_run", return_value=[folders]) as run:
+            with self.assertRaises(AccountError) as caught:
+                mailcraft.disconnect("ada@icloud.com", mail.IMAP, mail.SMTP)
+        self.assertEqual(caught.exception.code, "UnsentMail")
+        run.assert_called_once()
+
+
+class ThunderbirdProfile(unittest.TestCase):
+    PREFS = '''// Mozilla User Preferences
+user_pref("mail.account.account1.server", "server1");
+user_pref("mail.account.account3.identities", "id4");
+user_pref("mail.account.account3.server", "server5");
+user_pref("mail.account.lastKey", 7);
+user_pref("mail.accountmanager.accounts", "account3,account1");
+user_pref("mail.accountmanager.defaultaccount", "account3");
+user_pref("mail.identity.id4.smtpServer", "smtp2");
+user_pref("mail.server.server1.type", "none");
+user_pref("mail.server.server5.hostname", "imap.example.com");
+user_pref("mail.server.server5.type", "imap");
+user_pref("mail.server.server5.userName", "ada@example.com");
+user_pref("mail.smtpserver.smtp2.hostname", "smtp.example.com");
+user_pref("mail.smtpservers", "smtp2");
+user_pref("some.quote", "a \\"b\\" \\\\ ü");
+'''
+
+    def test_other_accounts_stay_as_they_are(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, HOME=home), \
+                mock.patch.object(thunderbird, "_remember_password", side_effect=ValueError):
+            profile = os.path.join(home, ".thunderbird", "x.default")
+            os.makedirs(profile)
+            path = os.path.join(profile, "prefs.js")
+            for name, text in ((path, self.PREFS), (os.path.join(home, ".thunderbird", "profiles.ini"),
+                                                    "[Profile0]\nPath=x.default\nDefault=1\n"),
+                               (os.path.join(profile, "logins.json"),
+                                json.dumps({"logins": [{"hostname": "imap://imap.example.com"},
+                                                       {"hostname": f"imap://{mail.IMAP['host']}"}]}))):
+                with open(name, "w", encoding="utf-8") as file:
+                    file.write(text)
+            thunderbird.connect("ada@icloud.com", ["ada@me.com"], "Ada", "secret", mail.IMAP, mail.SMTP)
+            prefs = thunderbird._read(profile)[1]
+            self.assertEqual(prefs["mail.accountmanager.accounts"], "account3,account1,account8")
+            self.assertEqual(prefs["mail.accountmanager.defaultaccount"], "account3")
+            self.assertEqual(prefs["mail.account.account8.identities"], "id5,id6")
+            self.assertEqual(prefs["mail.smtpservers"], "smtp2,smtp3")
+            with open(path + ".before-kintsugi", encoding="utf-8") as file:
+                self.assertEqual(file.read(), self.PREFS)
+
+            thunderbird.disconnect("ada@icloud.com", mail.IMAP, mail.SMTP)
+            with open(path, encoding="utf-8") as file:
+                after = file.read()
+            self.assertEqual(sorted(after.replace('lastKey", 8', 'lastKey", 7').splitlines()),
+                             sorted(self.PREFS.splitlines()))
+            with open(os.path.join(profile, "logins.json"), encoding="utf-8") as file:
+                self.assertEqual(json.load(file)["logins"], [{"hostname": "imap://imap.example.com"}])
 
 
 class SettingsPage(unittest.TestCase):
@@ -108,6 +182,49 @@ class Service(unittest.TestCase):
             time.sleep(0.5)
         self.assertEqual([c.get_property("full-name") for c in contacts], ["Ada Lovelace"])
 
+    def check_mail(self):
+        self.assertFails("InvalidInput", "SetICloudMailApp", "(s)", "pigeon")
+        for app in mail.APPS:
+            if app not in mail.installed_apps():
+                self.assertFails("MailAppMissing", "SetICloudMailApp", "(s)", app)
+                continue
+            with self.subTest(app):
+                MAIL.has_mailbox = False
+                self.assertFails("NoMailbox", "SetICloudMailApp", "(s)", app)
+                self.assertFalse(self.status()["mail"])
+                MAIL.has_mailbox = True
+                self.call("SetICloudMailApp", "(s)", app)
+                status = self.status()
+                self.assertEqual((status["mail"], status["mail-app"], status["mail-address"]),
+                                 (True, app, "ada@icloud.com"))
+                self.assertFails("MailAlreadyThere", "SetICloudMailApp", "(s)", app)
+                if shutil.which("Xvfb"):
+                    self.check_mail_app_signs_in(app)
+                self.call("SetICloudMailApp", "(s)", "")
+                self.assertFalse(self.status()["mail"])
+                self.assertFalse(mail.APPS[app].has("ada@icloud.com", mail.IMAP))
+
+    def check_mail_app_signs_in(self, app):
+        """The real app signs in by itself, and nothing is changed while it is open."""
+        MAIL.logins.clear()
+        process = subprocess.Popen(["xvfb-run", "-a", app], start_new_session=True, stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL, env={**os.environ, "LIBGL_ALWAYS_SOFTWARE": "1"})
+        try:
+            for _ in range(60):
+                if MAIL.logins:
+                    break
+                time.sleep(0.5)
+            self.assertIn(("ada@icloud.com", True), MAIL.logins)
+            self.assertNotIn(False, [good for _user, good in MAIL.logins])
+            self.assertFails("MailAppRunning", "SetICloudMailApp", "(s)", "")
+            self.assertFails("MailAppRunning", "SignOutICloud")
+            self.assertTrue(self.status()["mail"])
+        finally:
+            time.sleep(2)
+            os.killpg(process.pid, signal.SIGTERM)
+            process.wait(20)
+            time.sleep(2)
+
     def check_clockenstein(self):
         self.wait_for_events(["Zahnarzt"])
         self.call("SetICloudService", "(sb)", "calendars", False)
@@ -145,9 +262,11 @@ class Service(unittest.TestCase):
             time.sleep(0.5)
         self.assertEqual(status, {
             "signed-in": True, "clockenstein-missing": False, "apple-id": fake_icloud.USER, "calendars": True, "contacts": True,
-            "calendar-names": ["Arbeit", "Privat"], "address-book-names": ["Kontakte"]})
+            "calendar-names": ["Arbeit", "Privat"], "address-book-names": ["Kontakte"],
+            "mail": False, "mail-app": "", "mail-address": "", "mail-apps": mail.installed_apps()})
 
         self.check_contacts()
+        self.check_mail()
         if clockenstein.is_installed():
             self.check_clockenstein()
 
@@ -157,7 +276,12 @@ class Service(unittest.TestCase):
         self.assertTrue(self.status()["contacts"])
         self.assertFails("InvalidInput", "SetICloudService", "(sb)", "photos", True)
 
+        apps = mail.installed_apps()
+        if apps:
+            self.call("SetICloudMailApp", "(s)", apps[0])
         self.call("SignOutICloud")
+        for app in apps:
+            self.assertFalse(mail.APPS[app].has("ada@icloud.com", mail.IMAP))
         self.assertEqual(self.status(), {"signed-in": False})
         self.assertIsNone(stored_password())
         if clockenstein.is_installed():

@@ -1,7 +1,7 @@
 # kintsugi-accounts
 
 iCloud in KintsugiOS: eine Seite in den Systemeinstellungen von Cinnamon, die
-Kalender und Kontakte eines Apple Accounts einbindet. Prototyp.
+Kalender, Kontakte und das Postfach eines Apple Accounts einbindet. Prototyp.
 
 Apple und iCloud sind Marken der Apple Inc. KintsugiOS ist nicht mit Apple
 verbunden. Dieses Repo enthält weder Code noch Grafiken von Apple.
@@ -16,6 +16,9 @@ verbunden. Dieses Repo enthält weder Code noch Grafiken von Apple.
 | Dienst | `kintsugi_accounts/service.py` | `org.kintsugios.Accounts` auf dem Session-Bus. Startet bei Bedarf und beendet sich nach zwei Minuten Leerlauf. |
 | Anbindung | `kintsugi_accounts/icloud.py` | Legt das Konto in EDS an. EDS spricht CalDAV und CardDAV, findet Kalender und Adressbücher und synchronisiert sie. |
 | Clockenstein | `kintsugi_accounts/clockenstein.py` | Trägt die Kalender auch in Clockenstein ein, den Kalender von Mint 27 und seines Panels. Er liest EDS nicht, sondern hat eigene Konten. |
+| Mail | `kintsugi_accounts/mail.py` | Findet die iCloud-Adressen des Kontos, prüft das Postfach und richtet es im gewählten Mail-Programm ein. |
+| MailCraft | `kintsugi_accounts/mailcraft.py` | Nutzt MailCrafts eigene Befehle (`mailcraft-cli run`). Das Passwort liegt im Schlüsselbund. |
+| Thunderbird | `kintsugi_accounts/thunderbird.py`, `thunderbird_password.py` | Schreibt das Konto in `prefs.js` des Standardprofils (Sicherung: `prefs.js.before-kintsugi`) und das Passwort in Thunderbirds Passwortspeicher. |
 
 Alles, was EDS nutzt, sieht die Daten danach von selbst, zum Beispiel GNOME
 Kontakte. Mint bringt keine Kontakte-App mit, deshalb empfiehlt das Paket sie. Beim
@@ -25,6 +28,20 @@ keine Schnittstelle zum Anlegen von Konten gibt. Ändert Mint diesen Code, kann 
 brechen. Die Einstellungsseite zeigt dann einen Hinweis. Weil die Oberfläche nur den Dienst
 kennt, lässt sich die Anbindung später austauschen oder ergänzen.
 
+## Mail
+
+- Absender ist die Adresse mit `@icloud.com`, falls vorhanden. `@me.com` und
+  `@mac.com` stehen beim Schreiben als weitere Absender zur Wahl.
+- Das Mail-Programm muss beim Ein- und Ausschalten **beendet** sein, sonst würde es
+  die Änderung überschreiben. Das gilt auch fürs Abmelden.
+- Ausschalten entfernt nur ein Konto, das diese Seite angelegt hat, und löscht nichts
+  in iCloud. Was es war, steht in `~/.config/kintsugi-accounts/mail.json`.
+- MailCraft: Liegt noch Ungesendetes im Postausgang, bleibt das Konto stehen.
+- Thunderbird: Die lokalen Kopien der Mails bleiben im Profil, wie beim Entfernen in
+  Thunderbird selbst. Mit einem Hauptpasswort fragt Thunderbird selbst nach dem Passwort.
+- Beide Wege sind keine zugesagten Schnittstellen und können mit einem Update brechen.
+  `tests/run-mint27.sh` prüft sie mit den echten Programmen.
+
 ## Passwort
 
 - Es geht nur ein **app-spezifisches Passwort** (`abcd-efgh-ijkl-mnop`) von
@@ -32,8 +49,8 @@ kennt, lässt sich die Anbindung später austauschen oder ergänzen.
   die Zwei-Faktor-Authentifizierung.
 - Eingaben, die nicht so aussehen, lehnt der Dienst ab, bevor er etwas sendet.
   Das Passwort des Apple Accounts landet so nicht versehentlich im Netz.
-- EDS und Clockenstein speichern es im Schlüsselbund der Anmeldung. Abmelden löscht
-  beide Einträge.
+- EDS und Clockenstein speichern es im Schlüsselbund der Anmeldung. MailCraft
+  speichert es ebenfalls dort, Thunderbird in seinem Profil. Abmelden löscht alle Einträge.
   Widerrufen lässt es sich nur bei Apple.
 
 ## D-Bus-Schnittstelle
@@ -42,25 +59,28 @@ kennt, lässt sich die Anbindung später austauschen oder ergänzen.
 
 | Methode | |
 |---|---|
-| `GetICloud() → a{sv}` | `signed-in`, `apple-id`, `calendars`, `contacts`, `calendar-names`, `address-book-names`, `clockenstein-missing` |
+| `GetICloud() → a{sv}` | `signed-in`, `apple-id`, `calendars`, `contacts`, `calendar-names`, `address-book-names`, `clockenstein-missing`, `mail`, `mail-app`, `mail-address`, `mail-apps` |
 | `SignInICloud(s apple_id, s app_password)` | prüft das Passwort und legt das Konto an |
 | `SetICloudService(s service, b enabled)` | `calendars` oder `contacts` |
+| `SetICloudMailApp(s app)` | richtet das Postfach in `mailcraft` oder `thunderbird` ein, leer entfernt es |
 | `SignOutICloud()` | entfernt Konto und Passwort von diesem Computer |
 
 Signal `ICloudChanged`. Fehler: `org.kintsugios.Accounts.Error.` mit
-`InvalidInput`, `WrongPassword`, `Unreachable`, `NotSignedIn`, `AlreadySignedIn`, `Failed`.
+`InvalidInput`, `WrongPassword`, `Unreachable`, `NotSignedIn`, `AlreadySignedIn`,
+`NoMailbox`, `MailAppMissing`, `MailAppNotStarted`, `MailAppRunning`, `MailAlreadyThere`,
+`UnsentMail`, `Failed`.
 
 ## Testen und bauen
 
 ```sh
 tests/run.sh          # eigener Session-Bus, Schlüsselbund und Home, eigener Testserver statt iCloud
-tests/run-mint27.sh   # dasselbe in einem Container mit dem Clockenstein von Mint 27
+tests/run-mint27.sh   # dasselbe in einem Container mit Clockenstein und Thunderbird von Mint 27 und MailCraft
 tools/build-deb.sh    # build/kintsugi-accounts_<version>_all.deb (ohne debhelper per Docker)
 ```
 
 ## Offen
 
-- **Mail** richtet die Seite nicht selbst ein, sie öffnet nur das Mail-Programm.
+- **Mail**: Das Senden über iCloud ist noch nicht mit einem echten Konto getestet.
 - **iCloud Drive** und **Fotos** fehlen.
 - Ein Konto pro Benutzer.
 - Noch nicht im ISO: Der iso-builder muss das Paket bauen und installieren.

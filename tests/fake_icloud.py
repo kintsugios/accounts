@@ -2,6 +2,7 @@
 import base64
 import datetime
 import re
+import socketserver
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -15,9 +16,12 @@ PRIV = ('<current-user-privilege-set><privilege><read/></privilege><privilege><w
 ME = '<current-user-principal><href>/1/principal/</href></current-user-principal>'
 HOMES = ('<C:calendar-home-set><href>/1/calendars/</href></C:calendar-home-set>'
          '<A:addressbook-home-set><href>/1/carddavhome/</href></A:addressbook-home-set>')
+ADDRESSES = ("<C:calendar-user-address-set>" + "".join(f"<href>{a}</href>" for a in (
+    "mailto:test@example.com", "/1/principal/", "mailto:ada@me.com", "mailto:ada@icloud.com"))
+    + "</C:calendar-user-address-set>")
 TREE = {
     "/": ME,
-    "/1/principal/": '<resourcetype><principal/></resourcetype>' + ME + HOMES,
+    "/1/principal/": '<resourcetype><principal/></resourcetype>' + ME + HOMES + ADDRESSES,
     "/1/calendars/": '<resourcetype><collection/></resourcetype>' + ME,
     "/1/calendars/home/": CAL + COMP + PRIV + '<displayname>Privat</displayname>',
     "/1/calendars/work/": CAL + COMP + PRIV + '<displayname>Arbeit</displayname>',
@@ -84,6 +88,53 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
+
+
+class Mail(socketserver.StreamRequestHandler):
+    """Just enough IMAP for a mail app to sign in to an empty mailbox."""
+
+    def say(self, *lines):
+        self.wfile.write("".join(line + "\r\n" for line in lines).encode())
+
+    def handle(self):
+        self.say("* OK [CAPABILITY IMAP4rev1 AUTH=PLAIN] ready")
+        for line in self.rfile:
+            tag, _, rest = line.decode().strip().partition(" ")
+            words = rest.split(" ")
+            command, answer = words[0].upper(), "OK done"
+            if command in ("LOGIN", "AUTHENTICATE"):
+                if command == "LOGIN":
+                    login = tuple(w.strip('"') for w in words[1:3])
+                else:
+                    if len(words) == 2:
+                        self.say("+ ")
+                        words.append(self.rfile.readline().decode().strip())
+                    login = tuple(base64.b64decode(words[2]).decode().split("\0")[1:])
+                good = self.server.has_mailbox and login == ("ada@icloud.com", PASSWORD)
+                self.server.logins.append((login[0], good))
+                answer = "OK signed in" if good else "NO [AUTHENTICATIONFAILED] refused"
+            elif command == "CAPABILITY":
+                self.say("* CAPABILITY IMAP4rev1 AUTH=PLAIN")
+            elif command == "LIST":
+                self.say('* LIST (\\HasNoChildren) "/" "INBOX"')
+            elif command in ("SELECT", "EXAMINE"):
+                self.say("* 0 EXISTS", "* 0 RECENT", "* FLAGS (\\Seen)", "* OK [UIDVALIDITY 1] ok",
+                         "* OK [UIDNEXT 1] ok")
+            elif command == "LOGOUT":
+                self.say("* BYE", f"{tag} OK done")
+                return
+            self.say(f"{tag} {answer}")
+
+
+class MailServer(socketserver.ThreadingTCPServer):
+    allow_reuse_address = daemon_threads = True
+
+
+def start_mail():
+    server = MailServer(("127.0.0.1", 0), Mail)
+    server.logins, server.has_mailbox = [], True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"127.0.0.1:{server.server_address[1]}"
 
 
 def start():

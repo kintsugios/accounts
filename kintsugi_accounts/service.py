@@ -11,6 +11,7 @@ import traceback
 from gi.repository import Gio, GLib
 
 from . import icloud
+from .errors import AccountError
 
 NAME = "org.kintsugios.Accounts"
 PATH = "/org/kintsugios/Accounts"
@@ -28,6 +29,9 @@ XML = f"""
     <method name="SetICloudService">
       <arg type="s" direction="in" name="service"/>
       <arg type="b" direction="in" name="enabled"/>
+    </method>
+    <method name="SetICloudMailApp">
+      <arg type="s" direction="in" name="app"/>
     </method>
     <method name="SignOutICloud"/>
     <signal name="ICloudChanged"/>
@@ -51,6 +55,7 @@ class Service:
             "GetICloud": lambda: _pack(icloud.status()),
             "SignInICloud": icloud.sign_in,
             "SetICloudService": icloud.set_service,
+            "SetICloudMailApp": icloud.set_mail_app,
             "SignOutICloud": icloud.sign_out,
         }
         self._restart_idle()
@@ -79,7 +84,7 @@ class Service:
         try:
             with self.lock:
                 result = self.methods[method](*args)
-        except icloud.AccountError as e:
+        except AccountError as e:
             error = (e.code, str(e))
         except Exception as e:  # noqa: BLE001 - the caller must get an answer
             # Frames only: no arguments, which would include the password.

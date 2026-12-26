@@ -14,8 +14,8 @@ msgstr "iCloud ist nicht erreichbar. Prüfe die Internetverbindung und versuche 
 msgid "Enter the email address of your Apple Account and an app-specific password like abcd-efgh-ijkl-mnop. The password of your Apple Account does not work here."
 msgstr "Gib die E-Mail-Adresse deines Apple Accounts und ein app-spezifisches Passwort wie abcd-efgh-ijkl-mnop ein. Das Passwort deines Apple Accounts funktioniert hier nicht."
 
-msgid "Use your iCloud calendars and contacts"
-msgstr "iCloud-Kalender und -Kontakte verwenden"
+msgid "Use your iCloud calendars, contacts and mail"
+msgstr "Deine iCloud-Kalender, -Kontakte und -Mails verwenden"
 
 msgid "icloud, apple, account, calendar, contacts, mail"
 msgstr "icloud, apple, account, konto, kalender, kontakte, mail"
@@ -77,23 +77,50 @@ msgstr "Kalender"
 msgid "Contacts"
 msgstr "Kontakte"
 
-msgid "Open Mail App"
-msgstr "Mail-Programm öffnen"
-
-msgid "Add the account in your mail app"
-msgstr "Füge das Konto in deinem Mail-Programm hinzu"
-
-msgid "Use your iCloud email address and an app-specific password. Thunderbird finds the servers by itself."
-msgstr "Verwende deine iCloud-E-Mail-Adresse und ein app-spezifisches Passwort. Thunderbird findet die Server selbst."
-
 msgid "Sign out of iCloud?"
 msgstr "Von iCloud abmelden?"
 
-msgid "Calendars and contacts disappear from this computer. They stay in iCloud."
-msgstr "Kalender und Kontakte verschwinden von diesem Computer. In iCloud bleiben sie erhalten."
+msgid "Calendars, contacts and mail disappear from this computer. They stay in iCloud."
+msgstr "Kalender, Kontakte und Mails verschwinden von diesem Computer. In iCloud bleiben sie erhalten."
 
 msgid "Signing in failed."
 msgstr "Die Anmeldung ist fehlgeschlagen."
 
 msgid "Not in the Calendar app yet. Turn this off and on again to add them."
 msgstr "Noch nicht im Kalender-Programm. Schalte dies aus und wieder ein, um sie hinzuzufügen."
+
+msgid "Install a mail app first"
+msgstr "Installiere zuerst ein Mail-Programm"
+
+msgid "This works with Thunderbird and MailCraft."
+msgstr "Das geht mit Thunderbird und MailCraft."
+
+msgid "{address} in {app}"
+msgstr "{address} in {app}"
+
+msgid "Adds your iCloud mailbox to {app}."
+msgstr "Fügt dein iCloud-Postfach in {app} hinzu."
+
+msgid "Adds your iCloud mailbox to this app."
+msgstr "Fügt dein iCloud-Postfach in diesem Programm hinzu."
+
+msgid "The mailbox could not be changed."
+msgstr "Das Postfach konnte nicht geändert werden."
+
+msgid "Quit the mail app first, then try again."
+msgstr "Beende zuerst das Mail-Programm und versuche es dann noch einmal."
+
+msgid "Open the mail app once and quit it, then try again."
+msgstr "Öffne das Mail-Programm einmal, beende es und versuche es dann noch einmal."
+
+msgid "The mail app already has an account with this address."
+msgstr "Das Mail-Programm hat schon ein Konto mit dieser Adresse."
+
+msgid "This Apple Account has no iCloud mailbox. You can create one at icloud.com."
+msgstr "Zu diesem Apple Account gehört kein iCloud-Postfach. Auf icloud.com kannst du eins anlegen."
+
+msgid "There is unsent mail in the Outbox. Send or delete it first, then quit the mail app."
+msgstr "Im Postausgang liegen noch nicht gesendete Mails. Sende oder lösche sie zuerst und beende dann das Mail-Programm."
+
+msgid "Signing out failed."
+msgstr "Die Abmeldung ist fehlgeschlagen."

@@ -10,7 +10,7 @@ if [[ "${1:-}" != --inside ]]; then
     env -u DISPLAY -u WAYLAND_DISPLAY -u GNOME_KEYRING_CONTROL -u DBUS_SESSION_BUS_ADDRESS \
         HOME="$tmp" XDG_RUNTIME_DIR="$tmp/run" XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" \
         XDG_CACHE_HOME="$tmp/cache" GSETTINGS_BACKEND=memory PYTHONDONTWRITEBYTECODE=1 \
-        timeout 100 dbus-run-session -- "$0" --inside
+        timeout 200 dbus-run-session -- "$0" --inside
     exit
 fi
 echo -n test | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1
