@@ -1,0 +1,5 @@
+kintsugi-accounts (0.1.0) resolute; urgency=medium
+
+  * First version: iCloud calendars and contacts.
+
+ -- Christian Manivong <13945902+chrismanivong@users.noreply.github.com>  Sat, 26 Dec 2026 01:47:20 +0100

@@ -1,0 +1,5 @@
+#!/usr/bin/python3
+import sys
+sys.path.insert(0, "/usr/share/kintsugi-accounts")
+from kintsugi_accounts.service import main  # noqa: E402
+main()

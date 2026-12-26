@@ -1,0 +1,96 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "iCloud did not accept the Apple Account or the password. Check both, or create a new app-specific password."
+msgstr "iCloud hat den Apple Account oder das Passwort nicht akzeptiert. Prüfe beides oder erstelle ein neues app-spezifisches Passwort."
+
+msgid "iCloud cannot be reached. Check the internet connection and try again."
+msgstr "iCloud ist nicht erreichbar. Prüfe die Internetverbindung und versuche es noch einmal."
+
+msgid "Enter the email address of your Apple Account and an app-specific password like abcd-efgh-ijkl-mnop. The password of your Apple Account does not work here."
+msgstr "Gib die E-Mail-Adresse deines Apple Accounts und ein app-spezifisches Passwort wie abcd-efgh-ijkl-mnop ein. Das Passwort deines Apple Accounts funktioniert hier nicht."
+
+msgid "Use your iCloud calendars and contacts"
+msgstr "iCloud-Kalender und -Kontakte verwenden"
+
+msgid "icloud, apple, account, calendar, contacts, mail"
+msgstr "icloud, apple, account, konto, kalender, kontakte, mail"
+
+msgid "iCloud"
+msgstr "iCloud"
+
+msgid "Sign in to iCloud"
+msgstr "Bei iCloud anmelden"
+
+msgid "How to get an app-specific password"
+msgstr "So bekommst du ein app-spezifisches Passwort"
+
+msgid "Use on this computer"
+msgstr "Auf diesem Computer verwenden"
+
+msgid "Mail"
+msgstr "Mail"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Sign Out"
+msgstr "Abmelden"
+
+msgid "The account service does not answer."
+msgstr "Der Kontodienst antwortet nicht."
+
+msgid "name@icloud.com"
+msgstr "name@icloud.com"
+
+msgid "Apple Account"
+msgstr "Apple Account"
+
+msgid "App-specific password"
+msgstr "App-spezifisches Passwort"
+
+msgid "Sign In"
+msgstr "Anmelden"
+
+msgid "Open Apple Account…"
+msgstr "Apple Account öffnen …"
+
+msgid "Create it at account.apple.com under Sign-In and Security"
+msgstr "Erstelle es auf account.apple.com unter „Anmeldung und Sicherheit“"
+
+msgid "Your normal password stays with Apple. You can revoke the app-specific password there at any time."
+msgstr "Dein normales Passwort bleibt bei Apple. Das app-spezifische Passwort kannst du dort jederzeit widerrufen."
+
+msgid "Sign Out…"
+msgstr "Abmelden …"
+
+msgid "Signed in"
+msgstr "Angemeldet"
+
+msgid "Calendars"
+msgstr "Kalender"
+
+msgid "Contacts"
+msgstr "Kontakte"
+
+msgid "Open Mail App"
+msgstr "Mail-Programm öffnen"
+
+msgid "Add the account in your mail app"
+msgstr "Füge das Konto in deinem Mail-Programm hinzu"
+
+msgid "Use your iCloud email address and an app-specific password. Thunderbird finds the servers by itself."
+msgstr "Verwende deine iCloud-E-Mail-Adresse und ein app-spezifisches Passwort. Thunderbird findet die Server selbst."
+
+msgid "Sign out of iCloud?"
+msgstr "Von iCloud abmelden?"
+
+msgid "Calendars and contacts disappear from this computer. They stay in iCloud."
+msgstr "Kalender und Kontakte verschwinden von diesem Computer. In iCloud bleiben sie erhalten."
+
+msgid "Signing in failed."
+msgstr "Die Anmeldung ist fehlgeschlagen."
