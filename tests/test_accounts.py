@@ -93,6 +93,21 @@ class Service(unittest.TestCase):
             time.sleep(0.5)
         self.assertEqual(self.clockenstein_events(), expected)
 
+    def check_contacts(self):
+        try:
+            gi.require_version("EBook", "1.2")
+        except ValueError:
+            return   # gir1.2-ebook-1.2 is not installed
+        from gi.repository import EBook
+        source = next(s for s in icloud._registry().list_sources("Address Book") if s.get_parent() == icloud.UID)
+        client = EBook.BookClient.connect_sync(source, 10, None)
+        for _ in range(20):
+            contacts = client.get_contacts_sync("", None)[1]
+            if contacts:
+                break
+            time.sleep(0.5)
+        self.assertEqual([c.get_property("full-name") for c in contacts], ["Ada Lovelace"])
+
     def check_clockenstein(self):
         self.wait_for_events(["Zahnarzt"])
         self.call("SetICloudService", "(sb)", "calendars", False)
@@ -132,6 +147,7 @@ class Service(unittest.TestCase):
             "signed-in": True, "clockenstein-missing": False, "apple-id": fake_icloud.USER, "calendars": True, "contacts": True,
             "calendar-names": ["Arbeit", "Privat"], "address-book-names": ["Kontakte"]})
 
+        self.check_contacts()
         if clockenstein.is_installed():
             self.check_clockenstein()
 

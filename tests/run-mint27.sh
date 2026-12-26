@@ -19,7 +19,7 @@ for package in python3-xapp clockenstein-daemon clockenstein-calendar xapp-symbo
     echo "$sum $package.deb" | sha256sum -c --quiet
 done
 apt-get install -y -q --no-install-recommends ./*.deb evolution-data-server gir1.2-edataserver-1.2 \
-    gir1.2-gtk-3.0 gir1.2-secret-1 python3-gi gnome-keyring dbus-daemon >/dev/null
+    gir1.2-gtk-3.0 gir1.2-secret-1 gir1.2-ebook-1.2 python3-gi gnome-keyring dbus-daemon >/dev/null
 useradd -m tester
 su tester -c /src/tests/run.sh
 INSIDE

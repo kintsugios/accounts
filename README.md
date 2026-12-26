@@ -18,7 +18,9 @@ verbunden. Dieses Repo enthält weder Code noch Grafiken von Apple.
 | Clockenstein | `kintsugi_accounts/clockenstein.py` | Trägt die Kalender auch in Clockenstein ein, den Kalender von Mint 27 und seines Panels. Er liest EDS nicht, sondern hat eigene Konten. |
 
 Alles, was EDS nutzt, sieht die Daten danach von selbst, zum Beispiel GNOME
-Kalender. Für Clockenstein nutzt der Dienst dessen eigenen Python-Code, weil es
+Kontakte. Mint bringt keine Kontakte-App mit, deshalb empfiehlt das Paket sie. Beim
+ersten Start fragt sie nach dem Adressbuch: „iCloud“ wählen.
+ Für Clockenstein nutzt der Dienst dessen eigenen Python-Code, weil es
 keine Schnittstelle zum Anlegen von Konten gibt. Ändert Mint diesen Code, kann das
 brechen. Die Einstellungsseite zeigt dann einen Hinweis. Weil die Oberfläche nur den Dienst
 kennt, lässt sich die Anbindung später austauschen oder ergänzen.

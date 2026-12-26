@@ -25,6 +25,10 @@ TREE = {
     "/1/carddavhome/card/": BOOK + PRIV + '<displayname>Kontakte</displayname>',
 }
 
+CARD = "/1/carddavhome/card/ada.vcf"
+VCARD = ("BEGIN:VCARD\r\nVERSION:3.0\r\nUID:ada\r\nFN:Ada Lovelace\r\nN:Lovelace;Ada;;;\r\n"
+         "EMAIL;TYPE=HOME:ada@example.com\r\nTEL;TYPE=CELL:+49 30 123456\r\nEND:VCARD\r\n")
+
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -49,6 +53,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.command == "OPTIONS":
             return self.answer(200, headers=[("DAV", "1, 3, calendar-access, addressbook"),
                                              ("Allow", "OPTIONS, PROPFIND, REPORT")])
+        if self.command == "GET" and self.path == CARD:
+            return self.answer(200, VCARD, [("ETag", '"1"')])
         if self.path not in TREE:
             return self.answer(404)
         paths = [self.path]
@@ -63,6 +69,12 @@ class Handler(BaseHTTPRequestHandler):
                      "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nBEGIN:VEVENT\r\nUID:a\r\n"
                      f"DTSTAMP:{day}T080000Z\r\nDTSTART:{day}T100000Z\r\nDTEND:{day}T110000Z\r\nSUMMARY:Zahnarzt\r\n"
                      "END:VEVENT\r\nEND:VCALENDAR\r\n</C:calendar-data></prop>"
+                     "<status>HTTP/1.1 200 OK</status></propstat></response>")
+        if self.path == "/1/carddavhome/card/" and (self.command == "REPORT" or len(paths) and
+                                                    self.headers.get("Depth") == "1"):
+            data = f"<A:address-data>{VCARD}</A:address-data>" if self.command == "REPORT" else "<resourcetype/>"
+            extra = (f'<response><href>{CARD}</href><propstat><prop><getetag>"1"</getetag>'
+                     f"<getcontenttype>text/vcard</getcontenttype>{data}</prop>"
                      "<status>HTTP/1.1 200 OK</status></propstat></response>")
         body = "".join(f"<response><href>{p}</href><propstat><prop>{TREE[p]}</prop>"
                        f"<status>HTTP/1.1 200 OK</status></propstat></response>" for p in paths)

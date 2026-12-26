@@ -14,11 +14,11 @@ Depends: ${misc:Depends},
          gir1.2-edataserver-1.2,
          python3,
          python3-gi
-Recommends: clockenstein-calendar | gnome-calendar, gnome-keyring
+Recommends: clockenstein-calendar | gnome-calendar, gnome-contacts, gnome-keyring
 Description: iCloud calendars and contacts for Cinnamon
  Adds an iCloud page to the System Settings of Cinnamon. After signing in with
  an app-specific password, the calendars and contacts of the account are
  available in Clockenstein, the calendar of Linux Mint 27, and in all programs
- that use Evolution Data Server, such as GNOME Calendar.
+ that use Evolution Data Server, such as GNOME Contacts.
  .
  Not affiliated with Apple Inc.
