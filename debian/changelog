@@ -1,3 +1,10 @@
+kintsugi-accounts (0.4.1) resolute; urgency=medium
+
+  * iCloud Drive and Photos are no longer shown as drives on the desktop, in
+    the panel and in the file manager, and cannot be ejected there.
+
+ -- Christian Manivong <13945902+chrismanivong@users.noreply.github.com>  Sat, 26 Dec 2026 03:25:21 +0100
+
 kintsugi-accounts (0.4.0) resolute; urgency=medium
 
   * Add iCloud Drive and iCloud Photos as folders, through rclone. Both are

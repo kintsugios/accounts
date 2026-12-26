@@ -56,7 +56,14 @@ def socket_path(service):
     return os.path.join(GLib.get_user_runtime_dir(), f"kintsugi-icloud-{service}.sock")
 
 
+def mount_path(service):
+    """Where the files are. GVfs takes every mount in the home folder for a drive: it would be on
+    the desktop, in the panel and in the file manager, and could be ejected there."""
+    return os.path.join(GLib.get_user_runtime_dir(), "kintsugi-icloud", os.path.basename(folder(service)))
+
+
 def folder(service):
+    """What the user sees: a link to mount_path(), there only while the files are."""
     if service == "drive":
         return os.path.join(GLib.get_home_dir(), "iCloud Drive")
     pictures = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or GLib.get_home_dir()
@@ -256,6 +263,23 @@ def _finish():
 
 # --- the folders ---
 
+def show_folder(service):
+    path = folder(service)
+    if os.path.isdir(path) and not os.path.islink(path) and not os.path.ismount(path) and not os.listdir(path):
+        os.rmdir(path)
+    hide_folder(service)
+    if os.path.lexists(path):
+        raise AccountError("FolderInUse", f"{path} already exists")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    os.symlink(mount_path(service), path)
+
+
+def hide_folder(service):
+    path = folder(service)
+    if os.path.islink(path) and os.readlink(path) == mount_path(service):
+        os.remove(path)
+
+
 def _systemctl(action, service):
     result = subprocess.run(["systemctl", "--user", *action.split(), f"kintsugi-icloud@{service}.service"],
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=90)
@@ -311,15 +335,16 @@ def turn_on(service):
         raise AccountError("NotSignedIn", "iCloud Drive is not set up")
     if os.path.exists(expired_path()):
         raise AccountError("LoginExpired", "The session has ended")
-    path = folder(service)
-    if not os.path.ismount(path):
-        os.makedirs(path, exist_ok=True)
-        if os.listdir(path):
-            raise AccountError("FolderInUse", f"{path} is not empty")
+    show_folder(service)   # fails if there is something else
+    hide_folder(service)
     _systemctl("reset-failed", service)
     if _systemctl("enable --now", service)[0]:
         _systemctl("disable --now", service)
         raise AccountError("LoginExpired" if os.path.exists(expired_path()) else "Failed", "The folder did not open")
+    for _ in range(50):
+        if os.path.islink(folder(service)):
+            break
+        time.sleep(0.1)
     _bookmarks(service, True)
 
 
@@ -328,9 +353,7 @@ def turn_off(service):
         raise AccountError("UnsentFiles", "Changed files are not in iCloud yet")
     _systemctl("disable --now", service)
     _bookmarks(service, False)
-    path = folder(service)
-    if os.path.isdir(path) and not os.path.ismount(path) and not os.listdir(path):
-        os.rmdir(path)
+    hide_folder(service)
 
 
 def _has_unsent_files(service):
@@ -359,7 +382,7 @@ def disconnect():
     for service in SERVICES:
         turn_off(service)
     for service in SERVICES:
-        if os.path.ismount(folder(service)):
+        if os.path.ismount(mount_path(service)):
             raise AccountError("Failed", "The folder is still open")
         shutil.rmtree(cache_dir(service), ignore_errors=True)
         os.remove(config_path(service))

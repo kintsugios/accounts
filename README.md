@@ -56,6 +56,11 @@ kennt, lässt sich die Anbindung später austauschen oder ergänzen.
   bittet um eine neue. In der Sitzung steht absichtlich auch kein Apple Account: rclone
   könnte sonst bei jedem Zugriff eine Anmeldung mit leerem Passwort an Apple schicken, und
   Apple sperrt Accounts dafür.
+- Eingehängt sind die Ordner unter `$XDG_RUNTIME_DIR/kintsugi-icloud`. Was der Benutzer sieht,
+  ist eine Verknüpfung dorthin. Sie besteht nur, solange der Ordner verbunden ist.
+- Die Ordner erscheinen nicht als Laufwerk auf dem Schreibtisch, in der Leiste oder in
+  Nemo und lassen sich dort nicht auswerfen. Aus- und eingeschaltet werden sie nur auf der
+  iCloud-Seite. Wer sie im Terminal aushängt, bekommt sie nach wenigen Sekunden zurück.
 - Noch nicht hochgeladene Änderungen verhindern das Ausschalten und Abmelden.
 - rclone nennt diese Anbindung experimentell. Apple kann sie jederzeit brechen.
 

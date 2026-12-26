@@ -12,6 +12,7 @@ import re
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 from gi.repository import Gio, GLib
@@ -59,15 +60,29 @@ def session_works(env, cache):
     return True if not result.returncode else None if files.NETWORK.search(result.stderr) else False
 
 
+def show_when_mounted(service, process):
+    while process.poll() is None:
+        if os.path.ismount(files.mount_path(service)):
+            try:
+                files.show_folder(service)
+            except (OSError, files.AccountError) as error:
+                print(f"No link to the folder: {error}", file=sys.stderr)
+            return
+        time.sleep(0.1)
+
+
 def main(service):
     if os.path.exists(files.expired_path()):
         return 0
-    target = files.folder(service)
+    target = files.mount_path(service)
+    files.hide_folder(service)
     os.makedirs(target, exist_ok=True)
     control = files.socket_path(service)
     if os.path.exists(control):
         os.remove(control)
-    args = ["rclone", "mount", "icloud:", target, "--cache-dir", files.cache_dir(service),
+    # GLib takes a mount of the device "none" for a part of the system and makes no trash folder
+    # in it. What is deleted goes to the trash of iCloud instead.
+    args = ["rclone", "mount", "icloud:", target, "--devname", "none", "--cache-dir", files.cache_dir(service),
             "--vfs-cache-mode", "full", "--vfs-cache-max-size", "5G", "--vfs-cache-max-age", "168h",
             "--dir-cache-time", "1m" if service == "drive" else "1h", "--rc", "--rc-addr", f"unix://{control}",
             "--rc-no-auth", "--log-level", "NOTICE"]
@@ -76,6 +91,7 @@ def main(service):
     env = files.environment(files.config_path(service), wait_for_key())
     process = subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
                                errors="replace")
+    threading.Thread(target=show_when_mounted, args=(service, process), daemon=True).start()
     stopping = []
 
     def stop(*_args):
@@ -90,6 +106,7 @@ def main(service):
             signed_out = True
             process.terminate()
     code = process.wait()
+    files.hide_folder(service)
     if os.path.ismount(target):   # still in use: let go of it anyway
         subprocess.run(["fusermount3", "-uz", target], check=False)
     if stopping:
