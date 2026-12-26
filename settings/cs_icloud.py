@@ -88,8 +88,8 @@ class Module:
         status = value.unpack()[0]
         if status["signed-in"]:
             self.show_account(status)
-            # Right after signing in EDS is still looking for the calendars.
-            if self.polls and not status["calendar-names"]:
+            # Right after signing in EDS is still looking for calendars and address books.
+            if self.polls and not (status["calendar-names"] and status["address-book-names"]):
                 self.polls -= 1
                 GLib.timeout_add_seconds(2, lambda: self.refresh() or GLib.SOURCE_REMOVE)
             else:
@@ -171,7 +171,10 @@ class Module:
                                       ("contacts", _("Contacts"), status["address-book-names"])):
             switch = Gtk.Switch(active=status[service])
             switch.connect("state-set", self.on_switch, service)
-            section.add_row(row(title, ", ".join(names), switch))
+            subtitle = ", ".join(names)
+            if service == "calendars" and status["clockenstein-missing"]:
+                subtitle = _("Not in the Calendar app yet. Turn this off and on again to add them.")
+            section.add_row(row(title, subtitle, switch))
 
         section = page.add_section(_("Mail"))
         button = Gtk.Button(label=_("Open Mail App"))
@@ -186,10 +189,10 @@ class Module:
     def on_switch(self, switch, state, service):
         def done(_value, error):
             switch.set_sensitive(True)
-            if error:
-                self.refresh()   # back to what is really set
-            else:
+            if not error:
                 switch.set_state(state)
+            self.polls = 5 if state else 0
+            self.refresh()   # show what is really set
         switch.set_sensitive(False)
         self.call("SetICloudService", GLib.Variant("(sb)", (service, state)), done)
         return True

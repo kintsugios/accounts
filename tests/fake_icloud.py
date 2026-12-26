@@ -1,5 +1,6 @@
 """A tiny CalDAV/CardDAV server that answers like iCloud, for the tests."""
 import base64
+import datetime
 import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -55,9 +56,17 @@ class Handler(BaseHTTPRequestHandler):
             paths += [p for p in TREE if re.fullmatch(re.escape(self.path) + "[^/]+/", p)]
         if self.command == "REPORT":
             paths = []
+        extra = ""
+        if self.command == "REPORT" and self.path == "/1/calendars/home/":
+            day = datetime.date.today().strftime("%Y%m%d")
+            extra = (f'<response><href>{self.path}a.ics</href><propstat><prop><getetag>"1"</getetag><C:calendar-data>'
+                     "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nBEGIN:VEVENT\r\nUID:a\r\n"
+                     f"DTSTAMP:{day}T080000Z\r\nDTSTART:{day}T100000Z\r\nDTEND:{day}T110000Z\r\nSUMMARY:Zahnarzt\r\n"
+                     "END:VEVENT\r\nEND:VCALENDAR\r\n</C:calendar-data></prop>"
+                     "<status>HTTP/1.1 200 OK</status></propstat></response>")
         body = "".join(f"<response><href>{p}</href><propstat><prop>{TREE[p]}</prop>"
                        f"<status>HTTP/1.1 200 OK</status></propstat></response>" for p in paths)
-        return self.answer(207, f'<?xml version="1.0" encoding="utf-8"?><multistatus {NS}>{body}</multistatus>')
+        return self.answer(207, f'<?xml version="1.0" encoding="utf-8"?><multistatus {NS}>{body}{extra}</multistatus>')
 
     do_PROPFIND = do_REPORT = do_OPTIONS = do_GET = handle_dav
 

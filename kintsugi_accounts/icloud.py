@@ -2,8 +2,9 @@
 
 EDS does the work. It speaks CalDAV and CardDAV, finds the calendars and
 address books of the account and keeps the password in the login keyring.
-Cinnamon's calendar and GNOME Calendar read from it. This module only creates,
+GNOME Calendar and GNOME Contacts read from it. This module only creates,
 changes and removes the one account ("collection source") EDS needs for that.
+Clockenstein keeps its own accounts, see clockenstein.py.
 
 Only app-specific passwords are accepted. The password of the Apple Account
 itself does not work with these services and must never end up here.
@@ -11,12 +12,15 @@ itself does not work with these services and must never end up here.
 import base64
 import os
 import re
+import sys
 import urllib.error
 import urllib.request
 
 import gi
 gi.require_version("EDataServer", "1.2")
 from gi.repository import EDataServer  # noqa: E402
+
+from . import clockenstein  # noqa: E402
 
 UID = "kintsugi-icloud"
 # The variables exist for the tests, which bring their own server.
@@ -85,6 +89,15 @@ def _collection(source):
     return source.get_extension(EDataServer.SOURCE_EXTENSION_COLLECTION)
 
 
+def _clockenstein(call, *args):
+    """Clockenstein must not get in the way of the account. Returns None if it fails."""
+    try:
+        return call(CALDAV_URL, *args)
+    except Exception as error:  # noqa: BLE001 - its code can fail in any way
+        print(f"Clockenstein: {call.__name__} failed: {type(error).__name__}", file=sys.stderr)
+        return None
+
+
 def status():
     registry = _registry()
     source = registry.ref_source(UID)
@@ -96,9 +109,13 @@ def status():
     def names(extension):
         return sorted(s.get_display_name() for s in children if s.has_extension(extension))
 
+    # Calendars are on, but Clockenstein does not have them
+    missing = (collection.get_calendar_enabled() and clockenstein.is_installed()
+               and not _clockenstein(clockenstein.is_connected, collection.get_identity()))
     return {
         "signed-in": True,
         "apple-id": collection.get_identity(),
+        "clockenstein-missing": missing,
         "calendars": collection.get_calendar_enabled(),
         "contacts": collection.get_contacts_enabled(),
         "calendar-names": names(EDataServer.SOURCE_EXTENSION_CALENDAR),
@@ -137,6 +154,8 @@ def sign_in(apple_id, password):
     except Exception:
         source.delete_password_sync(None)
         raise
+    if clockenstein.is_installed():
+        _clockenstein(clockenstein.connect, apple_id, password)
 
 
 def set_service(service, enabled):
@@ -146,6 +165,14 @@ def set_service(service, enabled):
     collection = _collection(source)
     if service == "calendars":
         collection.set_calendar_enabled(enabled)
+        if clockenstein.is_installed():
+            apple_id = collection.get_identity()
+            if not enabled:
+                _clockenstein(clockenstein.disconnect, apple_id)
+            else:
+                password = source.lookup_password_sync(None)[1]
+                if password:
+                    _clockenstein(clockenstein.connect, apple_id, password)
     else:
         collection.set_contacts_enabled(enabled)
     source.write_sync(None)
@@ -154,5 +181,7 @@ def set_service(service, enabled):
 def sign_out():
     """Remove the account and its password. Nothing is deleted in iCloud."""
     source = _account(_registry())
+    if clockenstein.is_installed():
+        _clockenstein(clockenstein.disconnect, _collection(source).get_identity())
     source.delete_password_sync(None)
     source.remove_sync(None)

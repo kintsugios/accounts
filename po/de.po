@@ -94,3 +94,6 @@ msgstr "Kalender und Kontakte verschwinden von diesem Computer. In iCloud bleibe
 
 msgid "Signing in failed."
 msgstr "Die Anmeldung ist fehlgeschlagen."
+
+msgid "Not in the Calendar app yet. Turn this off and on again to add them."
+msgstr "Noch nicht im Kalender-Programm. Schalte dies aus und wieder ein, um sie hinzuzufügen."

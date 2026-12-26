@@ -14,7 +14,7 @@ os.environ["KINTSUGI_ICLOUD_CALDAV_URL"] = os.environ["KINTSUGI_ICLOUD_CARDDAV_U
 import gi  # noqa: E402
 gi.require_version("Secret", "1")
 from gi.repository import Gio, GLib, Secret  # noqa: E402
-from kintsugi_accounts import icloud, service  # noqa: E402
+from kintsugi_accounts import clockenstein, icloud, service  # noqa: E402
 
 
 def stored_password():
@@ -79,6 +79,34 @@ class Service(unittest.TestCase):
             self.call(*args)
         self.assertEqual(Gio.DBusError.get_remote_error(caught.exception), f"{service.NAME}.Error.{code}")
 
+    def clockenstein_events(self):
+        now = int(time.time())
+        return [e[2] for e in self.bus.call_sync(
+            "org.x.clockenstein.Calendar.Service", "/org/x/clockenstein/Calendar/Service",
+            "org.x.clockenstein.Calendar.Service", "GetEvents",
+            GLib.Variant("(xx)", (now - 86400, now + 86400)), None, 0, 10000, None).unpack()[0]]
+
+    def wait_for_events(self, expected):
+        for _ in range(30):
+            if self.clockenstein_events() == expected:
+                return
+            time.sleep(0.5)
+        self.assertEqual(self.clockenstein_events(), expected)
+
+    def check_clockenstein(self):
+        self.wait_for_events(["Zahnarzt"])
+        self.call("SetICloudService", "(sb)", "calendars", False)
+        self.wait_for_events([])
+        self.assertFalse(clockenstein.is_connected(URL, fake_icloud.USER))
+        # Signed in before Clockenstein was supported or installed
+        self.call("SetICloudService", "(sb)", "calendars", True)
+        clockenstein.disconnect(URL, fake_icloud.USER)
+        self.assertTrue(self.status()["clockenstein-missing"])
+        self.call("SetICloudService", "(sb)", "calendars", False)
+        self.call("SetICloudService", "(sb)", "calendars", True)
+        self.assertFalse(self.status()["clockenstein-missing"])
+        self.wait_for_events(["Zahnarzt"])
+
     def test_account(self):
         self.assertEqual(self.status(), {"signed-in": False})
         self.assertFails("NotSignedIn", "SignOutICloud")
@@ -101,8 +129,11 @@ class Service(unittest.TestCase):
                 break
             time.sleep(0.5)
         self.assertEqual(status, {
-            "signed-in": True, "apple-id": fake_icloud.USER, "calendars": True, "contacts": True,
+            "signed-in": True, "clockenstein-missing": False, "apple-id": fake_icloud.USER, "calendars": True, "contacts": True,
             "calendar-names": ["Arbeit", "Privat"], "address-book-names": ["Kontakte"]})
+
+        if clockenstein.is_installed():
+            self.check_clockenstein()
 
         self.call("SetICloudService", "(sb)", "contacts", False)
         self.assertEqual((self.status()["calendars"], self.status()["contacts"]), (True, False))
@@ -113,6 +144,9 @@ class Service(unittest.TestCase):
         self.call("SignOutICloud")
         self.assertEqual(self.status(), {"signed-in": False})
         self.assertIsNone(stored_password())
+        if clockenstein.is_installed():
+            self.assertFalse(clockenstein.is_connected(URL, fake_icloud.USER))
+            self.assertEqual(self.clockenstein_events(), [])
 
 
 if __name__ == "__main__":
