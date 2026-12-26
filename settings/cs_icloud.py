@@ -3,8 +3,13 @@
 import gettext
 
 from gi.repository import Gio, GLib, Gtk, Pango
-from SettingsWidgets import SidePage
 from xapp.SettingsWidgets import SettingsPage, SettingsWidget
+
+# An import error here keeps all of System Settings from starting.
+try:
+    from SettingsWidgets import SidePage   # Cinnamon of Mint 22
+except ModuleNotFoundError:
+    from bin.SettingsWidgets import SidePage   # Cinnamon of Mint 27
 
 _ = gettext.translation("kintsugi-accounts", "/usr/share/locale", fallback=True).gettext
 

@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 
@@ -29,6 +30,21 @@ class Password(unittest.TestCase):
     def test_account_password_is_refused(self):
         for password in ("", "Hunter2!Hunter2!", "abcd-efgh-ijkl", "ABCD-EFGH-IJKL-MNOP"):
             self.assertIsNone(icloud.normalize_password(password))
+
+
+class SettingsPage(unittest.TestCase):
+    def test_loads_in_both_layouts_of_cinnamon_settings(self):
+        settings = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "settings")
+        for name in ("SettingsWidgets.py", "bin/SettingsWidgets.py"):
+            with self.subTest(name), tempfile.TemporaryDirectory() as root:
+                for path, text in ((name, "class SidePage: pass"), ("xapp/__init__.py", ""),
+                                   ("xapp/SettingsWidgets.py", "class SettingsPage: pass\nclass SettingsWidget: pass")):
+                    os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
+                    with open(os.path.join(root, path), "w") as file:
+                        file.write(text)
+                code = "import gi; gi.require_version('Gtk', '3.0'); import cs_icloud; cs_icloud.SidePage"
+                subprocess.run([sys.executable, "-c", code], check=True, cwd=root,
+                               env={**os.environ, "PYTHONPATH": f"{root}:{settings}"})
 
 
 class Service(unittest.TestCase):
