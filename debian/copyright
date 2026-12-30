@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: kintsugi-accounts
-Source: https://github.com/kintsugios/kintsugi-accounts
+Source: https://github.com/kintsugios/accounts
 
 Files: *
 Copyright: 2026 Christian Manivong
