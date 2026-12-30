@@ -1,3 +1,9 @@
+kintsugios-accounts (0.6.1) resolute; urgency=medium
+
+  * New address of the maintainer.
+
+ -- Christian Manivong <13945902+chrismanivong@users.noreply.github.com>  Wed, 30 Dec 2026 23:17:35 +0100
+
 kintsugios-accounts (0.6.0) resolute; urgency=medium
 
   * Rename the package from kintsugi-accounts, like the other packages of
