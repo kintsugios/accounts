@@ -1,6 +1,6 @@
 # kintsugi-accounts
 
-iCloud in KintsugiOS: eine Seite in den Systemeinstellungen von Cinnamon, die
+iCloud in KintsugiOS: der Dienst hinter der iCloud-Seite der Systemeinstellungen, der
 Kalender, Kontakte, Postfach, iCloud Drive und Fotos eines Apple Accounts einbindet. Prototyp.
 
 Apple und iCloud sind Marken der Apple Inc. KintsugiOS ist nicht mit Apple
@@ -12,7 +12,7 @@ verbunden. Dieses Repo enthält weder Code noch Grafiken von Apple.
 
 | Teil | Datei | Aufgabe |
 |---|---|---|
-| Einstellungsseite | `settings/cs_icloud.py` | Oberfläche (`cinnamon-settings icloud`). Spricht nur mit dem D-Bus-Dienst. |
+| Einstellungsseite | `settings/cs_icloud.py` | Oberfläche für Cinnamon (`cinnamon-settings icloud`). Die für Cutefish liegt in kintsugiOS/cutefish, `patches/settings/0102-icloud.patch`. Beide sprechen nur mit dem D-Bus-Dienst. |
 | Dienst | `kintsugi_accounts/service.py` | `org.kintsugios.Accounts` auf dem Session-Bus. Startet bei Bedarf und beendet sich nach zwei Minuten Leerlauf. |
 | Anbindung | `kintsugi_accounts/icloud.py` | Legt das Konto in EDS an. EDS spricht CalDAV und CardDAV, findet Kalender und Adressbücher und synchronisiert sie. |
 | Clockenstein | `kintsugi_accounts/clockenstein.py` | Trägt die Kalender auch in Clockenstein ein, den Kalender von Mint 27 und seines Panels. Er liest EDS nicht, sondern hat eigene Konten. |

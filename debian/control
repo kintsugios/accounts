@@ -9,16 +9,17 @@ Rules-Requires-Root: no
 Package: kintsugi-accounts
 Architecture: all
 Depends: ${misc:Depends},
-         cinnamon (>= 6.4),
          evolution-data-server,
          gir1.2-edataserver-1.2,
          gir1.2-secret-1,
          python3,
          python3-gi
 Recommends: clockenstein-calendar | gnome-calendar, gnome-contacts, gnome-keyring
+Enhances: cinnamon, cutefish-settings
 Suggests: thunderbird, mailcraft, rclone (>= 1.76), fuse3
-Description: iCloud for the System Settings of Cinnamon
- Adds an iCloud page to the System Settings of Cinnamon. After signing in with
+Description: iCloud for the System Settings of KintsugiOS
+ The service behind the iCloud page of the System Settings, and that page for
+ Cinnamon; the settings of Cutefish have their own. After signing in with
  an app-specific password, the calendars and contacts of the account are
  available in Clockenstein, the calendar of Linux Mint 27, and in all programs
  that use Evolution Data Server, such as GNOME Contacts.
