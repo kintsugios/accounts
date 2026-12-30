@@ -1,3 +1,10 @@
+kintsugios-accounts (0.6.0) resolute; urgency=medium
+
+  * Rename the package from kintsugi-accounts, like the other packages of
+    KintsugiOS. Its folders in /usr/share, ~/.config and ~/.cache follow.
+
+ -- Christian Manivong <13945902+chrismanivong@users.noreply.github.com>  Wed, 30 Dec 2026 22:00:00 +0100
+
 kintsugi-accounts (0.5.0) resolute; urgency=medium
 
   * Work without Cinnamon: the settings of the Cutefish desktop have their own

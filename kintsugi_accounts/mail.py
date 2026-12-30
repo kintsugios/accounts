@@ -31,7 +31,7 @@ SMTP = _server("KINTSUGI_ICLOUD_SMTP", "smtp.mail.me.com", 587, "starttls")
 
 
 def _state_path():
-    return os.path.join(GLib.get_user_config_dir(), "kintsugi-accounts", "mail.json")
+    return os.path.join(GLib.get_user_config_dir(), "kintsugios-accounts", "mail.json")
 
 
 def _state():

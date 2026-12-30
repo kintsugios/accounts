@@ -37,7 +37,7 @@ _login = None   # the sign-in in progress: {"state": ..., "since": ...}
 
 
 def config_dir():
-    return os.path.join(GLib.get_user_config_dir(), "kintsugi-accounts")
+    return os.path.join(GLib.get_user_config_dir(), "kintsugios-accounts")
 
 
 def config_path(service):
@@ -45,7 +45,7 @@ def config_path(service):
 
 
 def cache_dir(service):
-    return os.path.join(GLib.get_user_cache_dir(), "kintsugi-accounts", service)
+    return os.path.join(GLib.get_user_cache_dir(), "kintsugios-accounts", service)
 
 
 def expired_path():

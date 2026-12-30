@@ -4,7 +4,7 @@
 
 override_dh_auto_build:
 	mkdir -p build/locale/de/LC_MESSAGES
-	msgfmt --check -o build/locale/de/LC_MESSAGES/kintsugi-accounts.mo po/de.po
+	msgfmt --check -o build/locale/de/LC_MESSAGES/kintsugios-accounts.mo po/de.po
 
 override_dh_auto_clean:
 	rm -rf build

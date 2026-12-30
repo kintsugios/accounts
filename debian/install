@@ -1,6 +1,6 @@
-kintsugi_accounts/*.py usr/share/kintsugi-accounts/kintsugi_accounts/
+kintsugi_accounts/*.py usr/share/kintsugios-accounts/kintsugi_accounts/
 settings/cs_icloud.py usr/share/cinnamon/cinnamon-settings/modules/
-data/kintsugi-accounts-service usr/libexec/
+data/kintsugios-accounts-service usr/libexec/
 data/kintsugi-icloud@.service usr/lib/systemd/user/
 data/org.kintsugios.Accounts.service usr/share/dbus-1/services/
 data/cs-kintsugi-icloud.svg usr/share/icons/hicolor/scalable/categories/

@@ -19,7 +19,7 @@ from gi.repository import Gio, GLib
 
 from . import files
 
-_ = gettext.translation("kintsugi-accounts", "/usr/share/locale", fallback=True).gettext
+_ = gettext.translation("kintsugios-accounts", "/usr/share/locale", fallback=True).gettext
 SESSION = re.compile(r"HTTP error 4(?:01|21|23)\b|Invalid global session|authStart|authFederate|authSRP|sign in failed|trust token|PCS")
 
 

@@ -11,7 +11,7 @@ try:
 except ModuleNotFoundError:
     from bin.SettingsWidgets import SidePage   # Cinnamon of Mint 27
 
-_ = gettext.translation("kintsugi-accounts", "/usr/share/locale", fallback=True).gettext
+_ = gettext.translation("kintsugios-accounts", "/usr/share/locale", fallback=True).gettext
 
 NAME = "org.kintsugios.Accounts"
 PATH = "/org/kintsugios/Accounts"

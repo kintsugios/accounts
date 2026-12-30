@@ -5,7 +5,7 @@ StartLimitIntervalSec=0
 [Service]
 Type=notify
 NotifyAccess=all
-WorkingDirectory=/usr/share/kintsugi-accounts
+WorkingDirectory=/usr/share/kintsugios-accounts
 ExecStart=/usr/bin/python3 -m kintsugi_accounts.files_mount %i
 Restart=on-failure
 RestartSec=3

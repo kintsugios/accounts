@@ -1,4 +1,4 @@
-# kintsugi-accounts
+# kintsugios-accounts
 
 iCloud in KintsugiOS: der Dienst hinter der iCloud-Seite der Systemeinstellungen, der
 Kalender, Kontakte, Postfach, iCloud Drive und Fotos eines Apple Accounts einbindet. Prototyp.
@@ -37,7 +37,7 @@ kennt, lässt sich die Anbindung später austauschen oder ergänzen.
 - Das Mail-Programm muss beim Ein- und Ausschalten **beendet** sein, sonst würde es
   die Änderung überschreiben. Das gilt auch fürs Abmelden.
 - Ausschalten entfernt nur ein Konto, das diese Seite angelegt hat, und löscht nichts
-  in iCloud. Was es war, steht in `~/.config/kintsugi-accounts/mail.json`.
+  in iCloud. Was es war, steht in `~/.config/kintsugios-accounts/mail.json`.
 - MailCraft: Liegt noch Ungesendetes im Postausgang, bleibt das Konto stehen.
 - Thunderbird: Die lokalen Kopien der Mails bleiben im Profil, wie beim Entfernen in
   Thunderbird selbst. Mit einem Hauptpasswort fragt Thunderbird selbst nach dem Passwort.
@@ -101,7 +101,7 @@ Signal `ICloudChanged`. Fehler: `org.kintsugios.Accounts.Error.` mit
 tests/run.sh          # eigener Session-Bus, Schlüsselbund und Home, eigener Testserver statt iCloud
 tests/run-mint27.sh   # dasselbe in einem Container mit Clockenstein und Thunderbird von Mint 27 und MailCraft
 tests/run-files.sh    # iCloud Drive mit dem echten rclone und einem nachgebauten Apple-Server
-tools/build-deb.sh    # build/kintsugi-accounts_<version>_all.deb (ohne debhelper per Docker)
+tools/build-deb.sh    # build/kintsugios-accounts_<version>_all.deb (ohne debhelper per Docker)
 ```
 
 ## Offen
