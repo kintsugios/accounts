@@ -1,4 +1,4 @@
-Source: kintsugios-accounts
+Source: kintsugios-icloud
 Section: x11
 Priority: optional
 Maintainer: Christian Manivong <13945902+chrismanivong@users.noreply.github.com>
@@ -6,7 +6,7 @@ Build-Depends: debhelper-compat (= 13), gettext
 Standards-Version: 4.7.0
 Rules-Requires-Root: no
 
-Package: kintsugios-accounts
+Package: kintsugios-icloud
 Architecture: all
 Depends: ${misc:Depends},
          evolution-data-server,
@@ -16,7 +16,8 @@ Depends: ${misc:Depends},
          python3-gi
 Provides: kintsugi-accounts
 Conflicts: kintsugi-accounts
-Replaces: kintsugi-accounts
+Breaks: kintsugios-accounts (<< 0.7.0)
+Replaces: kintsugi-accounts, kintsugios-accounts (<< 0.7.0)
 Recommends: clockenstein-calendar | gnome-calendar, gnome-contacts, gnome-keyring
 Enhances: cinnamon, cutefish-settings
 Suggests: thunderbird, mailcraft, rclone (>= 1.76), fuse3
@@ -30,3 +31,11 @@ Description: iCloud for the System Settings of KintsugiOS
  iCloud Drive and iCloud Photos appear as folders where rclone is installed.
  .
  Not affiliated with Apple Inc.
+
+Package: kintsugios-accounts
+Section: oldlibs
+Architecture: all
+Depends: ${misc:Depends}, kintsugios-icloud
+Description: iCloud for the System Settings of KintsugiOS, former name
+ The package is called kintsugios-icloud now. This one is empty, brings it along
+ with an update and can be removed.

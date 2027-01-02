@@ -1,3 +1,11 @@
+kintsugios-icloud (0.7.0) resolute; urgency=medium
+
+  * Called kintsugios-icloud, after what is in it. The package
+    kintsugios-accounts brings it along. Accounts that are set up stay, and so
+    does the name of the service, org.kintsugios.Accounts.
+
+ -- Christian Manivong <13945902+chrismanivong@users.noreply.github.com>  Sat, 02 Jan 2027 11:00:00 +0100
+
 kintsugios-accounts (0.6.1) resolute; urgency=medium
 
   * New address of the maintainer.

@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+# The program of mounted folders has moved. Running sessions read the new unit,
+# or a folder that fails could not be mounted again until the next login.
+if [ "$1" = configure ] && [ -x /usr/bin/deb-systemd-invoke ]; then
+    deb-systemd-invoke --user daemon-reload >/dev/null 2>&1 || true
+fi
+#DEBHELPER#

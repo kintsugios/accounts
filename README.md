@@ -1,4 +1,4 @@
-# kintsugios-accounts
+# kintsugios-icloud
 
 iCloud in KintsugiOS: the service behind the iCloud page of the System Settings. It connects the
 calendars, contacts, mailbox, iCloud Drive and photos of an Apple Account. A prototype.
@@ -97,7 +97,7 @@ Signal `ICloudChanged`. Errors: `org.kintsugios.Accounts.Error.` with
 tests/run.sh          # session bus, keyring and home of its own, a test server instead of iCloud
 tests/run-mint27.sh   # the same in a container with Clockenstein and Thunderbird of Mint 27, and MailCraft
 tests/run-files.sh    # iCloud Drive with the real rclone and an imitated Apple server
-tools/build-deb.sh    # build/kintsugios-accounts_<version>_all.deb (without debhelper through Docker)
+tools/build-deb.sh    # build/kintsugios-icloud_<version>_all.deb (without debhelper through Docker)
 ```
 
 ## Open
